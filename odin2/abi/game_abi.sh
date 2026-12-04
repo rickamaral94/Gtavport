@@ -1,8 +1,9 @@
 #!/bin/bash
 # Chave de compatibilidade da libgtav_game.so (a biblioteca do jogo compilada no aparelho).
-#   odin2/abi/game_abi.sh <toolroot.version> <libgtav_fast.so> <librexruntime.so>
+#   odin2/abi/game_abi.sh <kit.version> <libgtav_fast.so> <librexruntime.so>
 # Uma libgtav_game.so já compilada continua valendo enquanto não mudarem:
-#   - o toolroot (manifest, partição, hooks, headers com que o código do jogo é compilado);
+#   - o kit do upstream (assets/kit.zip: manifest, partição, hooks, headers com que o código do jogo é compilado),
+#     pelo conteúdo (make_abi_asset.sh);
 #   - os nomes da interface que ela importa (gen_interface.py do upstream): da libgtav_fast.so os
 #     hooks (sub_<endereço>, __imp__sub_*), a ponte gtavfs_* e os rex_* em C; da librexruntime.so
 #     todos os exportados (o runtime só muda com o pin do SDK).
@@ -10,7 +11,7 @@
 # versão e o jogo não usa; o compilador também não entra (não muda uma biblioteca já compilada).
 # Antes o app exigia o mesmo hash da libgtav_fast.so: toda versão nova pedia outra compilação.
 set -euo pipefail
-[ $# -eq 3 ] || { echo "uso: $0 <toolroot.version> <libgtav_fast.so> <librexruntime.so>" >&2; exit 2; }
+[ $# -eq 3 ] || { echo "uso: $0 <kit.version> <libgtav_fast.so> <librexruntime.so>" >&2; exit 2; }
 NM=${LLVM_NM:-}
 if [ -z "$NM" ]; then
   for c in "${ANDROID_NDK_HOME:-/nonexistent}"/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm \
@@ -20,7 +21,7 @@ if [ -z "$NM" ]; then
 fi
 [ -n "$NM" ] || { echo "llvm-nm não encontrado" >&2; exit 1; }
 {
-  echo "gtavport game abi 3"
+  echo "gtavport game abi 4"  # 4: kit e instalação do upstream (max-perf)
   tr -d '[:space:]' < "$1"; echo
   "$NM" -D --defined-only "$2" | awk '{print $NF}' | grep -E '^(__imp__)?sub_[0-9A-F]{8}$|^gtavfs_[a-z_]+$|^rex_[a-z_]+$' | LC_ALL=C sort
   "$NM" -D --defined-only "$3" | awk '{print $NF}' | LC_ALL=C sort

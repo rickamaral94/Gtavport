@@ -1,28 +1,23 @@
 > [!WARNING]
-> **Pré-release de teste: v0.5.4.**
-> - **Caçador de piscadas sem travar o jogo:** os quadros salvos (2,7 MB cada) agora são gravados noutra thread. Na
->   sessão de 18/11 eles causaram 34 das 45 travadas por "espera do slot".
-> - **Detector de quadro gerado escuro** (sempre ligado com a geração de quadros, ~18 KB por quadro): compara o brilho do
->   quadro gerado com o real; linhas `[fg] quadro gerado escuro` e a contagem a cada 10 s.
-> - **Teste do chão** em Caçar shader: "marcas do chão (viés de profundidade x8)". O GTA usa profundidade float24 e o
->   port emula com float32; com o caçador ligado, passe pelo mesmo trecho com e sem e compare as piscadas.
+> **Pré-release de teste: v0.6.0 — base nova do upstream (max-perf, v0.5.0 do gtav-recomp).**
+> - **Precisa compilar o jogo de novo, uma vez.** Ao abrir, o app mostra a tela de instalação do upstream com
+>   "(game files installed)": toque em **Install**. Os discos não são pedidos de novo (os dados do jogo ficam); só o
+>   código do jogo é recompilado no aparelho. Saves, configurações, driver e shaders do frame gen ficam.
+> - **Instalação e compilação no aparelho do upstream** (kit.zip, codegen/clang/lld/XenosRecomp/DXC no APK) no lugar da
+>   nossa; as nossas telas (menu, configurações, driver, logs, geração de quadros) continuam por cima. Nas próximas
+>   versões só recompila quando a interface do jogo mudar (chave abi), como antes.
+> - **Ganhos do upstream:** correção de CPU no SDK (+7–10 % no S23 FE), registradores como variáveis locais no código
+>   gerado, esperas que dormem em vez de girar, política de threads por papel (a thread de gravação do renderer no
+>   núcleo prime, a principal do jogo nos núcleos médios), gravação em paralelo ("Record threads" no menu do jogo,
+>   experimental, desligada) e a tradução de shaders do Adreno dentro do processo.
+> - **Mantido do Gtavport:** threads recolocadas nos núcleos quando o Android mexe nelas (agora a principal e a de
+>   gravação), 30 fps + VSync de padrão, geração de quadros, ADPF, viés de profundidade na escala, detector de quadro
+>   gerado escuro, caçador de piscadas.
+> - **Corrigido:** "luzes a 2x2" (`gtav_native_light_coarse`) nunca tinha efeito: o estado voltava ao normal antes do
+>   draw. Continua desligado por padrão.
 >
-> Da v0.5.3:
-> - **Caçar piscadas:** Select + R1 > Performance > Caçar shader > "Caçar piscadas". Compara cada quadro real do jogo com
->   os vizinhos; os que destoam vão para o `gtav.log` (`flicker #`) e os grandes para `logs/flicker` (antes, durante e
->   depois), incluídos na exportação de logs. Com a geração de quadros ligada, um preto que ele não pega veio de um
->   quadro gerado.
->
-> Da v0.5.2 (medição):
-> - **Por que cada efeito novo compila** (linhas `[pipe]` no `gtav.log`): PS novo, PS já visto com outro VS, mesmo par só
->   com o bit de escala de render, mesmo par com outra constante, ou só estado — com o tempo de cada grupo. Decide o
->   próximo passo contra as travadas ao entrar em área nova (docs/validacao-18-11.md, validado com o agente do Turnip).
-> - **Dica de desempenho do Android (ADPF):** a thread principal e a de render informam ao sistema a meta do quadro
->   (33,3 ms a 30 fps) e o trabalho real; o sistema ajusta o clock dentro dos limites normais (não é overclock). Linhas
->   `[adpf]` no log; `odin2_adpf=false` desliga.
-> - Da v0.5.1: geração de quadros 2x (LSFG 3.1, o seu Lossless.dll), testada no Odin: 60 na tela, p99 35 ms.
->
-> Instala por cima sem perder saves; não precisa recompilar o jogo.
+> Da v0.5.4: caçador de piscadas sem travar o jogo; detector de quadro gerado escuro; teste do chão (viés x8) em Caçar
+> shader. Da v0.5.2: classes de pipeline (`[pipe]`) e ADPF. Da v0.5.1: geração de quadros 2x (LSFG 3.1).
 
 **Nenhum jogo está incluído, nem aqui nem em lugar nenhum.** Você precisa dos seus próprios Disc 1, Disc 2 e
 Title Update 27 do GTA V de Xbox 360. Código, shaders e dados do jogo são gerados **no seu aparelho** a partir dos seus discos e nunca são distribuídos.
@@ -41,8 +36,8 @@ AYN Odin 2 Portal Pro (Snapdragon 8 Gen 2 / Adreno 740). Commit: `@SHA@`.
 
 ## Como usar: tudo no Odin 2, sem PC (como os ports de BOTW/TOTK)
 1. Copie para o aparelho os seus **Disc 1**, **Disc 2** (ISO ou pasta) e o **Title Update 27** (`tu00000009_00000000`).
-2. Instale `gtavport-@TAG@.apk` e abra: ele já abre na tela **instalar e compilar neste aparelho**.
-3. Escolha os três arquivos e toque em **Instalar e compilar**. O app copia e confere ~16 GB, recompila o código
+2. Instale `gtavport-@TAG@.apk` e abra: ele já abre na tela de instalação (do upstream, em inglês).
+3. Escolha os três arquivos e toque em **Install**. O app copia e confere ~16 GB, recompila o código
    do jogo no aparelho (codegen + clang nos núcleos grandes) e deixa tudo pronto. Precisa de ~25 GB livres
    durante a instalação. Pode sair da tela: a compilação continua (notificação). Se for interrompida, continua de
    onde parou.

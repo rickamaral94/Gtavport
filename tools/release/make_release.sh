@@ -17,14 +17,18 @@ export ODIN2_JAVA=$ROOT/odin2/android/java ODIN2_PACKAGE=com.gtavport.app
 # Ícone do app (arte original "GV"): res/ gerado de odin2/android/icon.
 rm -rf "$ROOT/build/icon-res" && python3 "$ROOT/odin2/android/icon/make_icons.py" "$ROOT/build/icon-res"
 export ODIN2_RES=$ROOT/build/icon-res
-# Fase 1 (compilar no aparelho): libs de build + toolroot (android-ondevice/device/make_device_bundle.sh);
-# sem o pacote, sai o APK só com o fluxo pelo PC.
-if [ -d "$ROOT/build/device/libs" ]; then
-  export ODIN2_LIBS=$ROOT/build/device/libs ODIN2_ASSETS=$ROOT/build/device/assets
-else
-  export ODIN2_LIBS=$ROOT/build/odin2-driver/out
-fi
-mkdir -p "$G/build/android-dll"
+# Instalação e compilação do jogo no aparelho: as do upstream (SetupActivity, assets/kit.zip, ferramentas
+# lib*_exe.so no APK). O build_apk.sh do upstream procura as ferramentas do aparelho em build/android-{llvm,dxc,xr};
+# aqui elas vêm do workflow (work/llvm, work/dxc) e de android-ondevice/shaders/build_xenosrecomp.sh.
+mkdir -p "$G/build/android-dll" "$G/build/android-dxc/out" "$G/build/android-xr/out"
+ln -sfn "$ROOT/work/llvm/build/android-llvm" "$G/build/android-llvm"
+cp "$ROOT/work/dxc/out/dxc" "$ROOT/work/dxc/out/libdxcompiler.so" "$G/build/android-dxc/out/"
+cp "$ROOT/work/dxc/DirectXShaderCompiler/LICENSE.TXT" "$G/build/android-dxc/out/LICENSE-dxc.txt"
+cp "$ROOT/work/shadertools/out/XenosRecomp" "$G/build/android-xr/out/XenosRecomp"
+# Bibliotecas nossas no APK: driver (odin2/driver) e geração de quadros (odin2/framegen).
+rm -rf "$ROOT/build/odin2-libs" && mkdir -p "$ROOT/build/odin2-libs"
+cp "$ROOT"/build/odin2-driver/out/*.so "$ROOT"/build/odin2-framegen/out/*.so "$ROOT/build/odin2-libs/"
+export ODIN2_LIBS=$ROOT/build/odin2-libs ODIN2_ABI=$ROOT/odin2/abi/make_abi_asset.sh
 SHELL_OUT=$ROOT/build/release-android
 rm -rf "$SHELL_OUT" && mkdir -p "$SHELL_OUT"
 "$G/tools/android/make_shell.sh" "$SHELL_OUT"

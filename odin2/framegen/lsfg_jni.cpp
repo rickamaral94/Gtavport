@@ -1,6 +1,6 @@
 // Gtavport — o lado do app da importação do Lossless.dll (Odin2Framegen.java): o arquivo que o usuário escolhe vira
 // shaders SPIR-V em <filesDir>/lsfg/spirv (lsfg_extract.cpp, do TOTKRecompAndroid). O DLL não é copiado nem guardado;
-// nada dele vai no APK. O jogo (processo :game) lê a mesma pasta (GTAVPORT_LSFG_DIR, Odin2DeviceBuild.configureRuntime).
+// nada dele vai no APK. O jogo (processo :game) lê a mesma pasta (GTAVPORT_LSFG_DIR, Odin2Driver.configure).
 #include <jni.h>
 #include <stdio.h>
 #include <unistd.h>

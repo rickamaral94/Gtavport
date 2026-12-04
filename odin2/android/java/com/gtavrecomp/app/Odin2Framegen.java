@@ -7,7 +7,7 @@ import android.os.ParcelFileDescriptor;
 /**
  * Gtavport: geração de quadros (odin2/framegen). Importa o Lossless.dll do próprio usuário (Lossless Scaling, Steam):
  * os shaders dele viram SPIR-V em files/lsfg/spirv (liblsfg_extract.so). O DLL não é copiado nem guardado, e nada dele
- * vai no APK. O jogo lê a mesma pasta (GTAVPORT_LSFG_DIR, Odin2DeviceBuild.configureRuntime).
+ * vai no APK. O jogo lê a mesma pasta (GTAVPORT_LSFG_DIR, Odin2Driver.configure).
  */
 final class Odin2Framegen {
     private Odin2Framegen() {}

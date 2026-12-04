@@ -43,9 +43,9 @@ public class Odin2MenuActivity extends Odin2GtaActivity {
     protected void onResume() {
         super.onResume();
         if (getIntent().getBooleanExtra(EXTRA_EXIT, false)) return;
-        Odin2DeviceBuild.invalidateInstalled();  // pode ter mudado em outro processo
-        if (!Odin2DeviceBuild.installed(this)) {  // apagaram os dados / outro APK: volta à instalação
-            startActivity(new Intent(this, Odin2DeviceBuildActivity.class).putExtra(Odin2DeviceBuildActivity.EXTRA_BUILD, true));
+        Odin2Game.invalidate();  // pode ter mudado em outro processo
+        if (!Odin2Game.ready(this)) {  // apagaram os dados / outro APK: volta à instalação (tela do upstream)
+            startActivity(setupIntent());
             finish();
         }
     }
@@ -142,6 +142,11 @@ public class Odin2MenuActivity extends Odin2GtaActivity {
         m.add(new Item("Ver logs gravados", "Os relatórios e as gravações, com exportação para Downloads.",
                 () -> startActivity(new Intent(this, Odin2PerfLogsActivity.class))));
         m.add(new Item("Reinstalar / recompilar", "Volta à tela de instalação: trocar os discos ou o Title Update, ou compilar o jogo de novo.",
-                () -> startActivity(new Intent(this, Odin2DeviceBuildActivity.class).putExtra(Odin2DeviceBuildActivity.EXTRA_BUILD, true))));
+                () -> startActivity(setupIntent())));
+    }
+
+    /** A tela de instalação e compilação do upstream, mesmo com o jogo pronto ("Run setup again"). */
+    private Intent setupIntent() {
+        return new Intent(this, SetupActivity.class).putExtra("com.gtavrecomp.app.SETUP", true);
     }
 }
