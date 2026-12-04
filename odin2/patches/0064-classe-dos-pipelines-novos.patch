@@ -1,5 +1,5 @@
 diff --git a/gtav/src/native/backend.cpp b/gtav/src/native/backend.cpp
-index ffd813d..343c8ee 100644
+index 8ff6270..29e0165 100644
 --- a/gtav/src/native/backend.cpp
 +++ b/gtav/src/native/backend.cpp
 @@ -2059,6 +2059,52 @@ struct Backend::Impl {

@@ -1,8 +1,8 @@
 diff --git a/gtav/src/native/backend.cpp b/gtav/src/native/backend.cpp
-index 33c5d40..ffd813d 100644
+index 5cc5c23..8ff6270 100644
 --- a/gtav/src/native/backend.cpp
 +++ b/gtav/src/native/backend.cpp
-@@ -7785,6 +7785,17 @@ void Backend::DrawCounter(RenderCommandList* list, uint32_t value, int32_t x, in
+@@ -7787,6 +7787,17 @@ void Backend::DrawCounter(RenderCommandList* list, uint32_t value, int32_t x, in
    impl_->DrawCounter(list, value, x, y, scale, target_format);
  }
  

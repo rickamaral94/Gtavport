@@ -1,5 +1,5 @@
 diff --git a/gtav/src/native/backend.cpp b/gtav/src/native/backend.cpp
-index c1deef4..1be3b44 100644
+index 5f3d780..0742559 100644
 --- a/gtav/src/native/backend.cpp
 +++ b/gtav/src/native/backend.cpp
 @@ -105,6 +105,10 @@ REXCVAR_DEFINE_INT32(gtav_native_texture_recheck_frames, 30, "GTAV",

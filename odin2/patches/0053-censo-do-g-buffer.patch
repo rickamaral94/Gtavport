@@ -1,5 +1,5 @@
 diff --git a/gtav/src/native/backend.cpp b/gtav/src/native/backend.cpp
-index 329e621..c1deef4 100644
+index 329e621..5f3d780 100644
 --- a/gtav/src/native/backend.cpp
 +++ b/gtav/src/native/backend.cpp
 @@ -271,6 +271,10 @@ REXCVAR_DEFINE_INT32(gtav_native_light_coarse, 0, "GTAV",
@@ -13,18 +13,51 @@ index 329e621..c1deef4 100644
  REXCVAR_DEFINE_INT32(gtav_native_coarse_shading, 0, "GTAV",
                       "Native renderer: shade the 3D passes (full-size targets with depth) at a coarser rate, "
                       "a cheaper stand-in for a lower resolution: 0 = every pixel, 1 = 2x1 pixels, 2 = 2x2 "
-@@ -6018,9 +6022,11 @@ struct Backend::Impl {
+@@ -5500,6 +5504,25 @@ struct Backend::Impl {
+       rec.light_w = 2;
+       rec.light_h = lc >= 2 ? 2 : 1;
+     }
++    // Gtavport (diagnóstico): aqui, na thread de render, com o pipeline e os alvos deste draw (o DrawBack
++    // pode rodar nos workers de gravação).
++    if (REXCVAR_GET(gtav_native_hdr_census) && bound_depth && bound_color[0] && bound_color[0]->width >= 640) {
++      const bool hdr = !bound_color[1] && bound_color[0]->format == RenderFormat::R16G16B16A16_FLOAT;
++      const bool gbuffer = bound_color[3] != nullptr;
++      if (REXCVAR_GET(gtav_native_census_gbuffer) ? gbuffer : hdr) perf::DiagNoteHdrDraw(d.ps_hash);
++    }
++    if (PipelineStatsOn() && bound_depth && bound_color[0] && !bound_color[1] &&
++        bound_color[0]->format == RenderFormat::R16G16B16A16_FLOAT && bound_color[0]->width >= 640)
++      DumpPipelineStats(d.vs_hash, d.ps_hash, pipeline, pkey);
++    // GTAVPORT_PIPELINE_SPIRV sozinha também grava o SPIR-V do pipeline pedido (uma vez por par vs/ps).
++    static const bool spirv_only = std::getenv("GTAVPORT_PIPELINE_SPIRV") && !PipelineStatsOn();
++    if (spirv_only && bound_depth && bound_color[0] && !bound_color[1] &&
++        bound_color[0]->format == RenderFormat::R16G16B16A16_FLOAT && bound_color[0]->width >= 640 &&
++        spirv_dumped.insert(d.vs_hash * 31 ^ d.ps_hash).second) {
++      std::error_code ec;
++      std::filesystem::create_directories(ExeDir() / "logs" / "perf", ec);
++      DumpSpirv(d.vs_hash, d.ps_hash);
++    }
+     rec.decl = &decl;
+     rec.slots = slots;
+     rec.rect_cpu = rect_cpu;
+@@ -6018,21 +6041,6 @@ struct Backend::Impl {
        ds.pipeline = rec.pipeline;
        ds.bias_set = false;  // pipelines without dynamic depth bias overwrite it
      }
 -    if (REXCVAR_GET(gtav_native_hdr_census) && bound_depth && bound_color[0] && !bound_color[1] &&
 -        bound_color[0]->format == RenderFormat::R16G16B16A16_FLOAT && bound_color[0]->width >= 640)
 -      perf::DiagNoteHdrDraw(d.ps_hash);
-+    if (REXCVAR_GET(gtav_native_hdr_census) && bound_depth && bound_color[0] && bound_color[0]->width >= 640) {
-+      const bool hdr = !bound_color[1] && bound_color[0]->format == RenderFormat::R16G16B16A16_FLOAT;
-+      const bool gbuffer = bound_color[3] != nullptr;
-+      if (REXCVAR_GET(gtav_native_census_gbuffer) ? gbuffer : hdr) perf::DiagNoteHdrDraw(d.ps_hash);
-+    }
-     if (PipelineStatsOn() && bound_depth && bound_color[0] && !bound_color[1] &&
-         bound_color[0]->format == RenderFormat::R16G16B16A16_FLOAT && bound_color[0]->width >= 640)
-       DumpPipelineStats(d.vs_hash, d.ps_hash, pipeline, pkey);
+-    if (PipelineStatsOn() && bound_depth && bound_color[0] && !bound_color[1] &&
+-        bound_color[0]->format == RenderFormat::R16G16B16A16_FLOAT && bound_color[0]->width >= 640)
+-      DumpPipelineStats(d.vs_hash, d.ps_hash, pipeline, pkey);
+-    // GTAVPORT_PIPELINE_SPIRV sozinha também grava o SPIR-V do pipeline pedido (uma vez por par vs/ps).
+-    static const bool spirv_only = std::getenv("GTAVPORT_PIPELINE_SPIRV") && !PipelineStatsOn();
+-    if (spirv_only && bound_depth && bound_color[0] && !bound_color[1] &&
+-        bound_color[0]->format == RenderFormat::R16G16B16A16_FLOAT && bound_color[0]->width >= 640 &&
+-        spirv_dumped.insert(d.vs_hash * 31 ^ d.ps_hash).second) {
+-      std::error_code ec;
+-      std::filesystem::create_directories(ExeDir() / "logs" / "perf", ec);
+-      DumpSpirv(d.vs_hash, d.ps_hash);
+-    }
+     // --gtav_native_light_coarse: coarser shading for this draw only; the pass's own rate comes back
+     // right after it (the state outlives the draw: blits and post-processing would inherit it).
+     struct RateRestore {
