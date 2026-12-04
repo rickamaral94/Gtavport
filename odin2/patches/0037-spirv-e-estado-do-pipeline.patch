@@ -1,6 +1,8 @@
+diff --git a/gtav/src/native/backend.cpp b/gtav/src/native/backend.cpp
+index 0e7008b..16c92bf 100644
 --- a/gtav/src/native/backend.cpp
 +++ b/gtav/src/native/backend.cpp
-@@ -1622,15 +1622,64 @@
+@@ -1938,15 +1938,64 @@ struct Backend::Impl {
    // GTAVPORT_PIPELINE_STATS=1 (Driver gráfico > Variáveis): statistics and IR of each (vs, ps) pipeline that
    // draws into the full-size HDR target, once, into logs/perf/pipeline-stats.txt (for the Turnip agent).
    std::unordered_set<uint64_t> stats_dumped;
@@ -66,15 +68,15 @@
        << (report.empty() ? std::string("  (sem estatísticas: driver sem VK_KHR_pipeline_executable_properties ou "
                                         "pipeline criado antes do pedido)\n")
                           : report)
-@@ -3758,6 +3807,7 @@
+@@ -4134,6 +4183,7 @@ struct Backend::Impl {
        pipeline_warmer.Note(key, vs_hash, ps ? ps_hash : 0, w.out);
      }
      stat_pipelines_created++;
 +    if (PipelineStatsOn()) pipeline_desc_text[key] = DescribePipeline(desc);
      if (REXCVAR_GET(gtav_native_async_pipelines) && !dumping) {
        auto job = std::make_shared<PipelineJob>();
-       job->elements = std::move(elements);
-@@ -4772,13 +4822,9 @@
+       job->vs = vs_hash;
+@@ -5970,13 +6020,9 @@ struct Backend::Impl {
      if (REXCVAR_GET(gtav_native_hdr_census) && bound_depth && bound_color[0] && !bound_color[1] &&
          bound_color[0]->format == RenderFormat::R16G16B16A16_FLOAT && bound_color[0]->width >= 640)
        perf::DiagNoteHdrDraw(d.ps_hash);

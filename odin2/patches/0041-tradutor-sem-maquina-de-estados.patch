@@ -1,6 +1,8 @@
+diff --git a/XenosRecomp/shader_recompiler.cpp b/XenosRecomp/shader_recompiler.cpp
+index 165449e..c42bc8a 100644
 --- a/XenosRecomp/shader_recompiler.cpp
 +++ b/XenosRecomp/shader_recompiler.cpp
-@@ -1664,6 +1664,12 @@
+@@ -1664,6 +1664,12 @@ void ShaderRecompiler::recompile(const uint8_t* shaderData, const std::string_vi
      uint32_t instrAddress = 0;
      uint32_t instrSize = shader->size;
      bool simpleControlFlow = true;
@@ -13,7 +15,7 @@
  
      while (instrAddress < instrSize)
      {
-@@ -1701,10 +1707,18 @@
+@@ -1701,10 +1707,18 @@ void ShaderRecompiler::recompile(const uint8_t* shaderData, const std::string_vi
                      simpleControlFlow = false;
                  else
                      ++ifEndLabels[cfInstr.condJmp.address];
@@ -32,7 +34,7 @@
  
              if (address != 0)
                  instrSize = std::min<uint32_t>(instrSize, address * 12);
-@@ -1714,11 +1728,23 @@
+@@ -1714,11 +1728,23 @@ void ShaderRecompiler::recompile(const uint8_t* shaderData, const std::string_vi
          instrAddress += 12;
      }
  
@@ -56,7 +58,7 @@
      else
      {
          out += "\n\tuint pc = 0;\n";
-@@ -1741,7 +1767,13 @@
+@@ -1741,7 +1767,13 @@ void ShaderRecompiler::recompile(const uint8_t* shaderData, const std::string_vi
  
          for (auto& cfInstr : controlFlow)
          {
@@ -71,7 +73,7 @@
              {
                  indentation = 3;
                  println("\t\tcase {}:", pc);
-@@ -1865,8 +1897,15 @@
+@@ -1865,8 +1897,15 @@ void ShaderRecompiler::recompile(const uint8_t* shaderData, const std::string_vi
                  if (cfInstr.condJmp.isUnconditional)
                  {
                      assert(!simpleControlFlow);
@@ -89,7 +91,7 @@
                  }
                  else
                  {
-@@ -1890,6 +1929,10 @@
+@@ -1890,6 +1929,10 @@ void ShaderRecompiler::recompile(const uint8_t* shaderData, const std::string_vi
                          out += "{\n";
                          ++indentation;
                      }
@@ -100,7 +102,7 @@
                      else
                      {
                          out += "\t\t\t{\n";
-@@ -2078,6 +2121,10 @@
+@@ -2078,6 +2121,10 @@ void ShaderRecompiler::recompile(const uint8_t* shaderData, const std::string_vi
                          out += "return;\n";
                      }
                  }
@@ -111,7 +113,7 @@
                  else
                  {
                      out += "\t\t\tbreak;\n";
-@@ -2090,13 +2137,16 @@
+@@ -2090,13 +2137,16 @@ void ShaderRecompiler::recompile(const uint8_t* shaderData, const std::string_vi
                  indent();
                  out += "}\n";
              }

@@ -1,6 +1,8 @@
+diff --git a/gtav/src/native/menu.cpp b/gtav/src/native/menu.cpp
+index 03460c7..70f5603 100644
 --- a/gtav/src/native/menu.cpp
 +++ b/gtav/src/native/menu.cpp
-@@ -71,7 +71,11 @@
+@@ -71,7 +71,11 @@ constexpr const char* kSettings[] = {
      "gtav_native_tile_penumbra_all",
      "gtav_native_async_pipelines",
      "gpu_skip_rendering_lag_ms",
@@ -10,5 +12,5 @@
      "gtav_native_exact_cache",
 +#endif
      "gtav_native_texture_recheck_frames",
+     "gtav_native_record_workers",
      "gtav_touch_controls",
- #if !GTAV_MENU_PHONE

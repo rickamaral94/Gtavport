@@ -1,6 +1,8 @@
+diff --git a/gtav/src/native/backend.cpp b/gtav/src/native/backend.cpp
+index ffd813d..343c8ee 100644
 --- a/gtav/src/native/backend.cpp
 +++ b/gtav/src/native/backend.cpp
-@@ -1795,6 +1795,52 @@
+@@ -2059,6 +2059,52 @@ struct Backend::Impl {
    uint64_t shader_generation = 0;  // CompileGeneration() when the misses in `shaders` were cached
    std::unordered_map<uint64_t, std::unique_ptr<RenderPipeline>> pipelines;
    std::unordered_map<uint64_t, std::shared_ptr<PipelineJob>> pending_pipelines;
@@ -53,10 +55,10 @@
    PipelineCompiler pipeline_compiler;
    PipelineWarmer pipeline_warmer;
    std::unordered_map<uint64_t, RenderTarget> targets;
-@@ -3922,7 +3968,10 @@
+@@ -4209,7 +4255,10 @@ struct Backend::Impl {
          bool busy = false;
-         auto warmed = pipeline_warmer.Take(key, w.out, REXCVAR_GET(gtav_native_pipeline_wait_ms) - pipeline_wait_ms,
-                                            &pipeline_wait_ms, &busy);
+         auto warmed = pipeline_warmer.Take(key, w.out, PipelineWaitBudget() - pipeline_wait_ms, &pipeline_wait_ms,
+                                            &busy);
 -        if (warmed) return (pipelines[key] = std::move(warmed)).get();
 +        if (warmed) {
 +          NotePipeline(vs_hash, ps ? ps_hash : 0, desc.geometryShader != nullptr, spec);
@@ -65,7 +67,7 @@
          if (busy) return nullptr;
        }
        pipeline_warmer.Note(key, vs_hash, ps ? ps_hash : 0, w.out);
-@@ -3930,6 +3979,9 @@
+@@ -4217,6 +4266,9 @@ struct Backend::Impl {
      stat_pipelines_created++;
      if (PipelineStatsOn()) pipeline_desc_text[key] = DescribePipeline(desc);
      if (REXCVAR_GET(gtav_native_async_pipelines) && !dumping) {
@@ -73,9 +75,9 @@
 +      CountPipeline(ClassifyPipeline(vs_hash, ps ? ps_hash : 0, desc.geometryShader != nullptr, spec), 0.0);
 +      NotePipeline(vs_hash, ps ? ps_hash : 0, desc.geometryShader != nullptr, spec);
        auto job = std::make_shared<PipelineJob>();
-       job->elements = std::move(elements);
-       job->slots = std::move(slots);
-@@ -3946,7 +3998,13 @@
+       job->vs = vs_hash;
+       job->ps = ps ? ps_hash : 0;
+@@ -4235,7 +4287,13 @@ struct Backend::Impl {
        pending_pipelines.erase(key);
        return FinishPipeline(key, std::move(result));
      }

@@ -1,8 +1,8 @@
 diff --git a/tools/android/app/AndroidManifest.xml b/tools/android/app/AndroidManifest.xml
-index 5eff34e..aaa4c33 100644
+index 2a9f660..c75220a 100644
 --- a/tools/android/app/AndroidManifest.xml
 +++ b/tools/android/app/AndroidManifest.xml
-@@ -40,5 +40,16 @@
+@@ -50,5 +50,16 @@
              android:launchMode="singleInstance"
              android:preferMinimalPostProcessing="true">
          </activity>
@@ -20,11 +20,11 @@ index 5eff34e..aaa4c33 100644
      </application>
  </manifest>
 diff --git a/tools/android/app/java/com/gtavrecomp/app/SetupActivity.java b/tools/android/app/java/com/gtavrecomp/app/SetupActivity.java
-index a7b398b..b7340fd 100644
+index c765f7e..33174a4 100644
 --- a/tools/android/app/java/com/gtavrecomp/app/SetupActivity.java
 +++ b/tools/android/app/java/com/gtavrecomp/app/SetupActivity.java
-@@ -113,7 +113,8 @@ public class SetupActivity extends Activity {
-                 .setLongLabel("Run setup again (new game pack)")
+@@ -115,7 +115,8 @@ public class SetupActivity extends Activity {
+                 .setLongLabel("Run setup again")
                  .setIntent(i)
                  .build();
 -            sm.setDynamicShortcuts(java.util.Collections.singletonList(info));
@@ -33,7 +33,7 @@ index a7b398b..b7340fd 100644
          } catch (Exception e) {
              Log.w(TAG, "shortcut: " + e);
          }
-@@ -215,6 +216,16 @@ public class SetupActivity extends Activity {
+@@ -230,6 +231,16 @@ public class SetupActivity extends Activity {
          install.setText("Install");
          install.setOnClickListener(v -> onInstall());
          box.addView(install);

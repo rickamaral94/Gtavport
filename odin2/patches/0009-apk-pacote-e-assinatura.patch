@@ -1,20 +1,20 @@
 diff --git a/tools/android/build_apk.sh b/tools/android/build_apk.sh
-index 1323fd6..bc91c15 100755
+index 876b177..c965820 100755
 --- a/tools/android/build_apk.sh
 +++ b/tools/android/build_apk.sh
-@@ -37,8 +37,10 @@ if [ "${RELEASE:-0}" = 1 ]; then
-   sed 's/ *android:debuggable="true"//' "$APP/AndroidManifest.xml" > "$OUT/AndroidManifest.release.xml"
-   MANIFEST=$OUT/AndroidManifest.release.xml
+@@ -57,8 +57,10 @@ if [ "${RELEASE:-0}" = 1 ]; then
+   if [ -n "${ODIN2_ABI:-}" ]; then "$ODIN2_ABI" "$OUT/assets" "$ROOT"; fi
+   ASSETS=(-A "$OUT/assets")
  fi
 +# Gtavport: ODIN2_PACKAGE troca o applicationId (as classes Java continuam com.gtavrecomp.app), para
 +# o APK do Gtavport conviver com o do upstream sem conflito de assinatura nem perda de dados.
- "$BT/aapt2" link -o base.apk --manifest "$MANIFEST" -I "$JAR" \
+ "$BT/aapt2" link -o base.apk --manifest "$MANIFEST" -I "$JAR" "${ASSETS[@]}" \
 -  --min-sdk-version 30 --target-sdk-version 34
 +  --min-sdk-version 30 --target-sdk-version 34 ${ODIN2_PACKAGE:+--rename-manifest-package "$ODIN2_PACKAGE"}
  
  cp "${LIBS[@]}" "$SDK_LIB/librexruntime.so" "$SDK_LIB/librexgpu-xenos.so" \
     "$NDK_LIBCXX" stage/lib/arm64-v8a/
-@@ -52,8 +54,15 @@ if [ ! -f "$KEY" ]; then
+@@ -81,8 +83,15 @@ if [ ! -f "$KEY" ]; then
    keytool -genkeypair -keystore "$KEY" -storepass android -keypass android -alias androiddebugkey \
      -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" >/dev/null
  fi

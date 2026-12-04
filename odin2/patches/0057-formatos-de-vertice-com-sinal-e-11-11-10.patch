@@ -1,6 +1,132 @@
+diff --git a/gtav/src/native/backend.cpp b/gtav/src/native/backend.cpp
+index c1deef4..1be3b44 100644
+--- a/gtav/src/native/backend.cpp
++++ b/gtav/src/native/backend.cpp
+@@ -105,6 +105,10 @@ REXCVAR_DEFINE_INT32(gtav_native_texture_recheck_frames, 30, "GTAV",
+ #endif
+ REXCVAR_DEFINE_INT32(gtav_native_texture_sample_frames, GTAV_TEXTURE_SAMPLE_FRAMES_DEFAULT, "GTAV",
+                      "Frames between the sampled checks of a large cached texture (1: every frame it is used)");
++// Gtavport: A/B of the vertex format fixes in vertex_layout.h (signed BYTE4/BYTE4N, 11:11:10 HEND3/DHEN3,
++// non-normalized UDEC3, the types the table lacked).
++REXCVAR_DEFINE_BOOL(gtav_native_legacy_vertex_formats, false, "GTAV",
++                    "Use the upstream vertex format table (before the Gtavport fixes of signed and 11:11:10 types)");
+ REXCVAR_DEFINE_BOOL(gtav_native_exact_cache, false, "GTAV",
+                     "Check cached vertex/index buffers and textures with a full content hash every frame "
+                     "(no sampled-hash shortcut for large ones)");
+@@ -488,18 +492,40 @@ void ConvertElement(const vertex_layout::TypeInfo& info, const uint8_t* src, uin
+       for (uint32_t c = 0; c < n; c++) {
+         if (info.int_bits == 8) {
+           // UBYTE4: one big-endian 32-bit word with X in its low byte (last in memory).
+-          o[c] = float(src[3 - c]);
++          o[c] = info.int_signed ? float(int8_t(src[3 - c])) : float(src[3 - c]);  // Gtavport: BYTE4
+         } else if (info.int_bits == 16) {
+           uint16_t x = uint16_t(src[2 * c] << 8 | src[2 * c + 1]);
+           o[c] = info.int_signed ? float(int16_t(x)) : float(x);
+         } else {
+-          o[c] = float(be32(src + 4 * c));
++          o[c] = info.int_signed ? float(int32_t(be32(src + 4 * c))) : float(be32(src + 4 * c));
+         }
+       }
+       std::memcpy(dst, o, 4 * n);
+     }
+     return;
+   }
++  // Gtavport: packed 2_10_10_10 / 10_11_11 / 11_11_10 read field by field into float32 x4 (the
++  // components the format lacks are 0, w is 1), as the SDK's shader interpreter does.
++  if (info.pk_format) {
++    uint32_t widths[4] = {}, offsets[4] = {};
++    const uint32_t n = vertex_layout::PackedFields(info.pk_format, widths, offsets);
++    for (uint32_t v = 0; v < vertices; v++, src += stride, dst += host_stride) {
++      const uint32_t x = be32(src);
++      float o[4] = {0.0f, 0.0f, 0.0f, 1.0f};
++      for (uint32_t c = 0; c < n; c++) {
++        const uint32_t bits = widths[c], mask = (1u << bits) - 1;
++        const uint32_t q = (x >> offsets[c]) & mask;
++        if (info.pk_signed) {
++          const int32_t sq = int32_t(q ^ (1u << (bits - 1))) - int32_t(1u << (bits - 1));  // sign-extend
++          o[c] = info.pk_norm ? std::max(float(sq) / float((1u << (bits - 1)) - 1), -1.0f) : float(sq);
++        } else {
++          o[c] = info.pk_norm ? float(q) / float(mask) : float(q);
++        }
++      }
++      std::memcpy(dst, o, 16);
++    }
++    return;
++  }
+   if (info.dec) {
+     for (uint32_t v = 0; v < vertices; v++, src += stride, dst += host_stride) {
+       uint32_t x = be32(src);
+@@ -567,7 +593,7 @@ void ConvertStream(const StreamJob& j) {
+   for (uint32_t n = 0; bulk && n < j.count; n++) {
+     const auto& e = j.elements[n];
+     const auto& info = e.info;
+-    bulk = !info.int_bits && !info.dec && (info.swap == 4 || info.swap == 2) &&
++    bulk = !info.int_bits && !info.dec && !info.pk_format && (info.swap == 4 || info.swap == 2) &&
+            info.guest_size == info.host_size && e.host_offset == e.guest_offset && e.guest_offset % 4 == 0 &&
+            info.guest_size % 4 == 0 && e.guest_offset + info.guest_size <= stride;
+     if (!bulk) break;
+@@ -4019,6 +4045,7 @@ struct Backend::Impl {
+     vertex_layout::HostLayout vl;
+     uint64_t layout_hash = 0;
+     uint64_t stream_hash[kMaxStreams] = {};
++    bool legacy = false;  // built with --gtav_native_legacy_vertex_formats
+   };
+ 
+   RenderPipeline* Pipeline(uint64_t key, RenderShader* vs, RenderShader* ps, const vertex_layout::HostLayout& vl,
+@@ -4745,23 +4772,45 @@ struct Backend::Impl {
+   // "streams": the last one is compared first.
+   std::unordered_map<uint64_t, std::unique_ptr<LayoutMemo>> interned_layouts;
+   const LayoutMemo* last_interned = nullptr;
++  // Gtavport: each (type, usage, index) seen, logged once: which XDK vertex types the game uses and for
++  // what, and the ones the table leaves out (the shader then reads 0 for that input).
++  std::unordered_set<uint64_t> vertex_types_seen;
+   const LayoutMemo* InternLayout(const DrawCommand& d) {
+     const size_t bytes = sizeof(VertexElement) * d.element_count;
+-    if (last_interned && last_interned->count == d.element_count &&
++    const bool legacy = REXCVAR_GET(gtav_native_legacy_vertex_formats);
++    if (last_interned && last_interned->count == d.element_count && last_interned->legacy == legacy &&
+         std::memcmp(last_interned->elements, d.elements, bytes) == 0)
+       return last_interned;
+-    for (uint64_t h = Hash(d.elements, bytes, d.element_count);; h++) {  // (h++: a hash collision)
++    for (uint64_t h = Hash(d.elements, bytes, d.element_count | (legacy ? 0x80000000u : 0u));; h++) {  // (h++: a hash collision)
+       auto& slot = interned_layouts[h];
+       if (!slot) {
+         slot = std::make_unique<LayoutMemo>();
+         LayoutMemo& m = *slot;
+         m.count = d.element_count;
++        m.legacy = legacy;
+         std::memcpy(m.elements, d.elements, bytes);
++        vertex_layout::g_legacy_vertex_formats = legacy;
+         vertex_layout::Build(d, &m.vl);
++        for (uint32_t i = 0; i < d.element_count && vertex_types_seen.size() < 256; i++) {
++          const VertexElement& e = d.elements[i];
++          if (e.type == vertex_layout::kUnused) continue;
++          if (!vertex_types_seen.insert(uint64_t(e.type) << 16 | uint64_t(e.usage) << 8 | e.usage_index).second) continue;
++          bool skipped = false;
++          for (uint32_t k = 0; k < m.vl.skipped; k++)
++            skipped |= m.vl.skipped_type[k] == e.type && m.vl.skipped_usage[k] == e.usage && m.vl.skipped_index[k] == e.usage_index;
++          vertex_layout::TypeInfo info;
++          const bool known = vertex_layout::Lookup(e.type, &info);
++          REXLOG_INFO("[vtx] type {:06X} (format {}) as {}{} stream {} offset {}: {}", e.type, e.type & 0x3F,
++                      vertex_layout::Semantic(e.usage), e.usage_index, e.stream, e.offset,
++                      skipped ? (known ? "LEFT OUT (no input location)" : "LEFT OUT (type not in the table)")
++                              : fmt::format("host format {}{}", uint32_t(info.host),
++                                            info.pk_format ? " (packed, read per field)" : ""));
++        }
+         m.layout_hash = LayoutHash(m.vl);
+         for (uint32_t s = 0; s < kMaxStreams; s++)
+           m.stream_hash[s] = Hash(m.vl.elements, sizeof(RenderInputElement) * m.vl.element_count, s);
+-      } else if (slot->count != d.element_count || std::memcmp(slot->elements, d.elements, bytes) != 0) {
++      } else if (slot->count != d.element_count || slot->legacy != legacy ||
++                 std::memcmp(slot->elements, d.elements, bytes) != 0) {
+         continue;
+       }
+       return last_interned = slot.get();
+diff --git a/gtav/src/native/vertex_layout.h b/gtav/src/native/vertex_layout.h
+index 605b91a..a44c6a4 100644
 --- a/gtav/src/native/vertex_layout.h
 +++ b/gtav/src/native/vertex_layout.h
-@@ -24,6 +24,18 @@
+@@ -24,6 +24,18 @@ enum : uint32_t {
    kUDec3 = 0x2A2287, kDec3N = 0x2A2187, kDec4N = 0x1A2187, kDec3N_2 = 0x2A2190,
    kDec3N_3 = 0x2A2390, kFloat16_2 = 0x2C235F, kFloat16_4 = 0x1A2360, kUnused = 0xFFFFFFFF,
  };
@@ -19,7 +145,7 @@
  
  // D3DDECLUSAGE
  enum : uint8_t {
-@@ -42,10 +54,61 @@
+@@ -42,10 +54,61 @@ struct TypeInfo {
    // converted to float32 on upload (int_bits = 8/16/32 per component, int_count components).
    uint32_t int_bits = 0, int_count = 0;
    bool int_signed = false;
@@ -81,7 +207,7 @@
    switch (type) {
      case kFloat1: *out = {4, 4, F::R32_FLOAT, 4}; return true;
      case kFloat2: *out = {8, 4, F::R32G32_FLOAT, 8}; return true;
-@@ -115,6 +178,10 @@
+@@ -115,6 +178,10 @@ struct HostLayout {
    TypeInfo info[kMaxVertexElements] = {};
    uint32_t host_stride[kMaxStreams] = {};
    bool stream_used[kMaxStreams] = {};
@@ -92,7 +218,7 @@
  };
  
  inline void Build(const DrawCommand& d, HostLayout* out) {
-@@ -123,7 +190,14 @@
+@@ -123,7 +190,14 @@ inline void Build(const DrawCommand& d, HostLayout* out) {
      const VertexElement& e = d.elements[i];
      TypeInfo info;
      uint32_t location = Location(e.usage, e.usage_index);
@@ -108,104 +234,3 @@
      uint32_t n = out->element_count++;
      out->info[n] = info;
      out->guest_index[n] = i;
---- a/gtav/src/native/backend.cpp
-+++ b/gtav/src/native/backend.cpp
-@@ -94,6 +94,10 @@
- #endif
- REXCVAR_DEFINE_INT32(gtav_native_texture_sample_frames, GTAV_TEXTURE_SAMPLE_FRAMES_DEFAULT, "GTAV",
-                      "Frames between the sampled checks of a large cached texture (1: every frame it is used)");
-+// Gtavport: A/B of the vertex format fixes in vertex_layout.h (signed BYTE4/BYTE4N, 11:11:10 HEND3/DHEN3,
-+// non-normalized UDEC3, the types the table lacked).
-+REXCVAR_DEFINE_BOOL(gtav_native_legacy_vertex_formats, false, "GTAV",
-+                    "Use the upstream vertex format table (before the Gtavport fixes of signed and 11:11:10 types)");
- REXCVAR_DEFINE_BOOL(gtav_native_exact_cache, false, "GTAV",
-                     "Check cached vertex/index buffers and textures with a full content hash every frame "
-                     "(no sampled-hash shortcut for large ones)");
-@@ -407,18 +411,40 @@
-       for (uint32_t c = 0; c < n; c++) {
-         if (info.int_bits == 8) {
-           // UBYTE4: one big-endian 32-bit word with X in its low byte (last in memory).
--          o[c] = float(src[3 - c]);
-+          o[c] = info.int_signed ? float(int8_t(src[3 - c])) : float(src[3 - c]);  // Gtavport: BYTE4
-         } else if (info.int_bits == 16) {
-           uint16_t x = uint16_t(src[2 * c] << 8 | src[2 * c + 1]);
-           o[c] = info.int_signed ? float(int16_t(x)) : float(x);
-         } else {
--          o[c] = float(be32(src + 4 * c));
-+          o[c] = info.int_signed ? float(int32_t(be32(src + 4 * c))) : float(be32(src + 4 * c));
-         }
-       }
-       std::memcpy(dst, o, 4 * n);
-     }
-     return;
-   }
-+  // Gtavport: packed 2_10_10_10 / 10_11_11 / 11_11_10 read field by field into float32 x4 (the
-+  // components the format lacks are 0, w is 1), as the SDK's shader interpreter does.
-+  if (info.pk_format) {
-+    uint32_t widths[4] = {}, offsets[4] = {};
-+    const uint32_t n = vertex_layout::PackedFields(info.pk_format, widths, offsets);
-+    for (uint32_t v = 0; v < vertices; v++, src += stride, dst += host_stride) {
-+      const uint32_t x = be32(src);
-+      float o[4] = {0.0f, 0.0f, 0.0f, 1.0f};
-+      for (uint32_t c = 0; c < n; c++) {
-+        const uint32_t bits = widths[c], mask = (1u << bits) - 1;
-+        const uint32_t q = (x >> offsets[c]) & mask;
-+        if (info.pk_signed) {
-+          const int32_t sq = int32_t(q ^ (1u << (bits - 1))) - int32_t(1u << (bits - 1));  // sign-extend
-+          o[c] = info.pk_norm ? std::max(float(sq) / float((1u << (bits - 1)) - 1), -1.0f) : float(sq);
-+        } else {
-+          o[c] = info.pk_norm ? float(q) / float(mask) : float(q);
-+        }
-+      }
-+      std::memcpy(dst, o, 16);
-+    }
-+    return;
-+  }
-   if (info.dec) {
-     for (uint32_t v = 0; v < vertices; v++, src += stride, dst += host_stride) {
-       uint32_t x = be32(src);
-@@ -486,7 +512,7 @@
-   for (uint32_t n = 0; bulk && n < j.count; n++) {
-     const auto& e = j.elements[n];
-     const auto& info = e.info;
--    bulk = !info.int_bits && !info.dec && (info.swap == 4 || info.swap == 2) &&
-+    bulk = !info.int_bits && !info.dec && !info.pk_format && (info.swap == 4 || info.swap == 2) &&
-            info.guest_size == info.host_size && e.host_offset == e.guest_offset && e.guest_offset % 4 == 0 &&
-            info.guest_size % 4 == 0 && e.guest_offset + info.guest_size <= stride;
-     if (!bulk) break;
-@@ -3702,13 +3728,34 @@
-     uint64_t layout_hash = 0;
-     uint64_t stream_hash[kMaxStreams] = {};
-   } layout_memo;
-+  // Gtavport: each (type, usage, index) seen, logged once: which XDK vertex types the game uses and for
-+  // what, and the ones the table leaves out (the shader then reads 0 for that input).
-+  std::unordered_set<uint64_t> vertex_types_seen;
-   const LayoutMemo& Layout(const DrawCommand& d) {
-     auto& m = layout_memo;
--    if (m.count == d.element_count && std::memcmp(m.elements, d.elements, sizeof(VertexElement) * d.element_count) == 0)
-+    const bool legacy = REXCVAR_GET(gtav_native_legacy_vertex_formats);
-+    if (m.count == d.element_count && legacy == vertex_layout::g_legacy_vertex_formats &&
-+        std::memcmp(m.elements, d.elements, sizeof(VertexElement) * d.element_count) == 0)
-       return m;
-+    vertex_layout::g_legacy_vertex_formats = legacy;
-     m.count = d.element_count;
-     std::memcpy(m.elements, d.elements, sizeof(VertexElement) * d.element_count);
-     vertex_layout::Build(d, &m.vl);
-+    for (uint32_t i = 0; i < d.element_count && vertex_types_seen.size() < 256; i++) {
-+      const VertexElement& e = d.elements[i];
-+      if (e.type == vertex_layout::kUnused) continue;
-+      if (!vertex_types_seen.insert(uint64_t(e.type) << 16 | uint64_t(e.usage) << 8 | e.usage_index).second) continue;
-+      bool skipped = false;
-+      for (uint32_t k = 0; k < m.vl.skipped; k++)
-+        skipped |= m.vl.skipped_type[k] == e.type && m.vl.skipped_usage[k] == e.usage && m.vl.skipped_index[k] == e.usage_index;
-+      vertex_layout::TypeInfo info;
-+      const bool known = vertex_layout::Lookup(e.type, &info);
-+      REXLOG_INFO("[vtx] type {:06X} (format {}) as {}{} stream {} offset {}: {}", e.type, e.type & 0x3F,
-+                  vertex_layout::Semantic(e.usage), e.usage_index, e.stream, e.offset,
-+                  skipped ? (known ? "LEFT OUT (no input location)" : "LEFT OUT (type not in the table)")
-+                          : fmt::format("host format {}{}", uint32_t(info.host),
-+                                        info.pk_format ? " (packed, read per field)" : ""));
-+    }
-     m.layout_hash = LayoutHash(m.vl);
-     for (uint32_t s = 0; s < kMaxStreams; s++)
-       m.stream_hash[s] = Hash(m.vl.elements, sizeof(RenderInputElement) * m.vl.element_count, s);

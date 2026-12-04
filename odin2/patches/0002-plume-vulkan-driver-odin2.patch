@@ -1,7 +1,9 @@
+diff --git a/plume_vulkan.cpp b/plume_vulkan.cpp
+index d53b3c7..9b158d2 100644
 --- a/plume_vulkan.cpp
 +++ b/plume_vulkan.cpp
-@@ -13,6 +13,9 @@
- #include <algorithm>
+@@ -14,6 +14,9 @@
+ #include <atomic>
  #include <chrono>
  #include <cmath>
 +#if defined(__ANDROID__)
@@ -10,7 +12,7 @@
  #if defined(__APPLE__)
  #   include <TargetConditionals.h>
  #   if TARGET_OS_IPHONE
-@@ -4873,6 +4876,25 @@
+@@ -4930,6 +4933,25 @@ namespace plume {
                  }
              }
          }

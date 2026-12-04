@@ -1,6 +1,8 @@
+diff --git a/gtav/src/native/backend.cpp b/gtav/src/native/backend.cpp
+index 23c3b2c..dd9ffd5 100644
 --- a/gtav/src/native/backend.cpp
 +++ b/gtav/src/native/backend.cpp
-@@ -224,6 +224,11 @@
+@@ -265,6 +265,11 @@ REXCVAR_DEFINE_BOOL(gtav_native_pass_gpu_times, false, "GTAV",
  REXCVAR_DEFINE_INT32(gtav_native_light_coarse, 0, "GTAV",
                       "Native renderer: shade the deferred light draws at a coarser rate (0 = every pixel, 1 = 2x1, "
                       "2 = 2x2; VK_KHR_fragment_shading_rate)");
@@ -12,8 +14,8 @@
  REXCVAR_DEFINE_INT32(gtav_native_coarse_shading, 0, "GTAV",
                       "Native renderer: shade the 3D passes (full-size targets with depth) at a coarser rate, "
                       "a cheaper stand-in for a lower resolution: 0 = every pixel, 1 = 2x1 pixels, 2 = 2x2 "
-@@ -4741,6 +4746,9 @@
-       ds.pipeline = pipeline;
+@@ -5939,6 +5944,9 @@ struct Backend::Impl {
+       ds.pipeline = rec.pipeline;
        ds.bias_set = false;  // pipelines without dynamic depth bias overwrite it
      }
 +    if (REXCVAR_GET(gtav_native_hdr_census) && bound_depth && bound_color[0] && !bound_color[1] &&

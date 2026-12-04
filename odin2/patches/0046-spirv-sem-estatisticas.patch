@@ -1,6 +1,8 @@
+diff --git a/gtav/src/native/backend.cpp b/gtav/src/native/backend.cpp
+index 7042250..329e621 100644
 --- a/gtav/src/native/backend.cpp
 +++ b/gtav/src/native/backend.cpp
-@@ -1622,6 +1622,7 @@
+@@ -1938,6 +1938,7 @@ struct Backend::Impl {
    // GTAVPORT_PIPELINE_STATS=1 (Driver gráfico > Variáveis): statistics and IR of each (vs, ps) pipeline that
    // draws into the full-size HDR target, once, into logs/perf/pipeline-stats.txt (for the Turnip agent).
    std::unordered_set<uint64_t> stats_dumped;
@@ -8,7 +10,7 @@
    std::unordered_map<uint64_t, std::string> pipeline_desc_text;  // pipeline key -> state (only with the variable)
    static bool PipelineStatsOn() {
      static const bool on = [] {
-@@ -4825,6 +4826,15 @@
+@@ -6023,6 +6024,15 @@ struct Backend::Impl {
      if (PipelineStatsOn() && bound_depth && bound_color[0] && !bound_color[1] &&
          bound_color[0]->format == RenderFormat::R16G16B16A16_FLOAT && bound_color[0]->width >= 640)
        DumpPipelineStats(d.vs_hash, d.ps_hash, pipeline, pkey);

@@ -1,20 +1,8 @@
---- a/gtav/src/native/backend.h
-+++ b/gtav/src/native/backend.h
-@@ -87,6 +87,11 @@
-   void DrawCounter(plume::RenderCommandList* list, uint32_t value, int32_t x, int32_t y, uint32_t scale,
-                    plume::RenderFormat target_format);
- 
-+  // Gtavport (odin2/framegen): a texture of our own in the texture heap (layout GENERAL), for Blit; and its return
-+  // (reused only after the frames in flight are done, like the cache's).
-+  uint32_t RegisterTexture(plume::RenderTexture* texture, plume::RenderTextureView* view);
-+  void ReleaseDescriptor(uint32_t descriptor);
-+
-   // The settings menu's ImGui draw lists over the bound framebuffer (menu.cpp).
-   void DrawMenu(plume::RenderCommandList* list, const ImDrawData* data, plume::RenderFormat target_format);
- 
+diff --git a/gtav/src/native/backend.cpp b/gtav/src/native/backend.cpp
+index 33c5d40..ffd813d 100644
 --- a/gtav/src/native/backend.cpp
 +++ b/gtav/src/native/backend.cpp
-@@ -6532,6 +6532,17 @@
+@@ -7785,6 +7785,17 @@ void Backend::DrawCounter(RenderCommandList* list, uint32_t value, int32_t x, in
    impl_->DrawCounter(list, value, x, y, scale, target_format);
  }
  
@@ -32,6 +20,38 @@
  void Backend::Blit(RenderCommandList* list, uint32_t descriptor, RenderFormat target_format) {
    impl_->BlitTo(list, descriptor, target_format);
  }
+diff --git a/gtav/src/native/backend.h b/gtav/src/native/backend.h
+index f48cef6..922d7b1 100644
+--- a/gtav/src/native/backend.h
++++ b/gtav/src/native/backend.h
+@@ -98,6 +98,11 @@ class Backend {
+   void DrawCounter(plume::RenderCommandList* list, uint32_t value, int32_t x, int32_t y, uint32_t scale,
+                    plume::RenderFormat target_format);
+ 
++  // Gtavport (odin2/framegen): a texture of our own in the texture heap (layout GENERAL), for Blit; and its return
++  // (reused only after the frames in flight are done, like the cache's).
++  uint32_t RegisterTexture(plume::RenderTexture* texture, plume::RenderTextureView* view);
++  void ReleaseDescriptor(uint32_t descriptor);
++
+   // The settings menu's ImGui draw lists over the bound framebuffer (menu.cpp).
+   void DrawMenu(plume::RenderCommandList* list, const ImDrawData* data, plume::RenderFormat target_format);
+ 
+diff --git a/gtav/src/native/menu.cpp b/gtav/src/native/menu.cpp
+index 07da026..18ea7cf 100644
+--- a/gtav/src/native/menu.cpp
++++ b/gtav/src/native/menu.cpp
+@@ -97,6 +97,9 @@ constexpr const char* kSettings[] = {
+     "odin2_fsr_sharpness",
+     "gtav_native_max_anisotropy",  // Gtavport: também na tela de configurações do app
+     "gtav_native_light_coarse",    // Gtavport: luzes do deferred a 2x2 (vale na hora)
++    "odin2_framegen",              // Gtavport (odin2/framegen): geração de quadros 2x
++    "odin2_fg_flow",
++    "odin2_fg_performance",
+ };
+ 
+ std::filesystem::path SettingsPath() { return ExeDir() / "gtav_settings.ini"; }
+diff --git a/gtav/src/native/renderer.cpp b/gtav/src/native/renderer.cpp
+index fc2c9f1..5428268 100644
 --- a/gtav/src/native/renderer.cpp
 +++ b/gtav/src/native/renderer.cpp
 @@ -2,6 +2,11 @@
@@ -43,10 +63,10 @@
 +#include <android/native_window.h>
 +#include <dlfcn.h>
 +#endif
+ #include "../linux_threads.h"
  
  #include "backend.h"
- #include "deferred_list.h"
-@@ -882,10 +887,25 @@
+@@ -941,10 +946,25 @@ class Renderer {
        fences_[i] = device_->createCommandFence();
        acquires_[i] = device_->createCommandSemaphore();
        gpu_times_[i] = device_->createQueryPool(2);
@@ -72,7 +92,7 @@
      REXLOG_INFO("[native] init: done");
      if (!backend_ok_) REXLOG_ERROR("[native] backend init failed; showing clear color only");
      return true;
-@@ -936,6 +956,8 @@
+@@ -995,6 +1015,8 @@ class Renderer {
        swapchain_.reset();  // destroys the old VkSurface before one is made on the window again
        if (render_window_) ANativeWindow_release(render_window_);
        render_window_ = fresh;
@@ -81,7 +101,7 @@
        swapchain_ = queue_cmd_->createSwapChain(plume::RenderSwapChainDesc(render_window_, kSwapchainFormat,
                                                                            kSwapchainBuffers));
        swapchain_->setVsyncEnabled(vsync_);
-@@ -1455,9 +1477,112 @@
+@@ -1582,9 +1604,112 @@ class Renderer {
        });
      }
      auto main_submit_end = std::chrono::steady_clock::now();
@@ -94,7 +114,7 @@
 +      if (!menu_taken && backend_ok_) {
 +        menu_taken = true;
 +        double frame_ms = fps_value_ ? 1000.0 / fps_value_ : 0.0;
-+        menu_data = menu::Frame(mw, mh, fps_value_, frame_ms, PendingShaders());
++        menu_data = menu::Frame(mw, mh, fps_value_, frame_ms, PendingShaders() + backend_.Preparing());
 +      }
 +      return menu_data;
 +    };
@@ -186,7 +206,7 @@
 +    }
 +#endif
      uint32_t image = 0;
-     list_ = present_lists_[slot].get();
+     list_ = present_lists_[slot][pair_[slot]].get();
      list_->begin();
 +#ifdef __ANDROID__
 +    if (fg_frame) Framegen::FullBarrier(list_);  // (o quadro real sai da entrada do framegen)
@@ -194,7 +214,7 @@
      bool acquired;
      {
        std::lock_guard lock(present_mutex_);
-@@ -1469,6 +1594,9 @@
+@@ -1596,6 +1721,9 @@ class Renderer {
  #endif
      if (!acquired) {
        list_->end();
@@ -204,7 +224,7 @@
        if (backend_ok_) backend_.EndFrame(slot);
        const plume::RenderCommandList* lists = list_;
        plume::RenderCommandFence* fence = fences_[slot].get();
-@@ -1487,7 +1615,10 @@
+@@ -1614,7 +1742,10 @@ class Renderer {
      // Gtavport (odin2_post): AA e upscaler do menu "Video" até o tamanho que a imagem ocupa na tela
      // (a mesma conta do letterbox abaixo). Com as opções desligadas devolve o próprio front.
      uint32_t present_descriptor = front_descriptor;
@@ -216,7 +236,7 @@
        float fw = float(swapchain_->getWidth()), fh = float(swapchain_->getHeight()), vw = fw, vh = fh;
  #if defined(__ANDROID__) || (defined(__APPLE__) && TARGET_OS_IPHONE)
        if (fw * 9.0f > fh * 16.0f) vw = fh * 16.0f / 9.0f; else vh = fw * 9.0f / 16.0f;
-@@ -1545,7 +1676,7 @@
+@@ -1672,7 +1803,7 @@ class Renderer {
      if (front) {
  #if defined(__ANDROID__) || (defined(__APPLE__) && TARGET_OS_IPHONE)
        // Phone screens are wider than 16:9: keep the game's aspect ratio with black bars.
@@ -225,12 +245,12 @@
          float fw = float(w), fh = float(h), vw = fw, vh = fh;
          if (fw * 9.0f > fh * 16.0f) vw = fh * 16.0f / 9.0f; else vh = fw * 9.0f / 16.0f;
          list_->clearColor(0, plume::RenderColor(0.0f, 0.0f, 0.0f, 1.0f));
-@@ -1571,13 +1702,14 @@
+@@ -1698,13 +1829,14 @@ class Renderer {
      if (backend_ok_ && REXCVAR_GET(gtav_native_fps))
        backend_.DrawCounter(list_, fps_value_, 8, 8, std::max(1u, h / 720), kSwapchainFormat);
      if (backend_ok_) {
 -      double frame_ms = fps_value_ ? 1000.0 / fps_value_ : 0.0;
--      if (ImDrawData* menu_data = menu::Frame(w, h, fps_value_, frame_ms, PendingShaders()))
+-      if (ImDrawData* menu_data = menu::Frame(w, h, fps_value_, frame_ms, PendingShaders() + backend_.Preparing()))
 -        backend_.DrawMenu(list_, menu_data, kSwapchainFormat);
 +      if (const ImDrawData* md = take_menu(w, h)) backend_.DrawMenu(list_, md, kSwapchainFormat);
      }
@@ -243,10 +263,10 @@
      if (backend_ok_) backend_.EndFrame(slot);
      const plume::RenderCommandList* lists = list_;
      plume::RenderCommandSemaphore* wait = acquires_[slot].get();
-@@ -1941,6 +2073,13 @@
-   std::unique_ptr<plume::RenderCommandList> lists_[Backend::kFramesInFlight];
+@@ -2148,6 +2280,13 @@ class Renderer {
+   std::unique_ptr<plume::RenderCommandList> lists_[Backend::kFramesInFlight][2];
    std::unique_ptr<DeferredCommandList> deferred_;  // --gtav_native_record_thread
-   std::unique_ptr<plume::RenderCommandList> present_lists_[Backend::kFramesInFlight];  // window copy
+   std::unique_ptr<plume::RenderCommandList> present_lists_[Backend::kFramesInFlight][2];  // window copy
 +#ifdef __ANDROID__
 +  // Gtavport (odin2/framegen): a imagem final para a entrada do framegen, e o quadro gerado para a janela.
 +  std::unique_ptr<plume::RenderCommandList> fg_in_lists_[Backend::kFramesInFlight], fg_gen_lists_[Backend::kFramesInFlight];
@@ -254,18 +274,6 @@
 +  std::unique_ptr<Framegen> fg_;
 +  int fg_rate_asked_ = -1;  // a taxa pedida à janela (60 com a geração ligada; 0: nenhuma em particular)
 +#endif
-   std::unique_ptr<plume::RenderCommandFence> fences_[Backend::kFramesInFlight];
-   std::unique_ptr<plume::RenderQueryPool> gpu_times_[Backend::kFramesInFlight];  // main list start / end
-   uint64_t perf_seq_[Backend::kFramesInFlight] = {};  // Gtavport (odin2/perf): quadro de cada slot
---- a/gtav/src/native/menu.cpp
-+++ b/gtav/src/native/menu.cpp
-@@ -92,6 +92,9 @@
-     "odin2_fsr_sharpness",
-     "gtav_native_max_anisotropy",  // Gtavport: também na tela de configurações do app
-     "gtav_native_light_coarse",    // Gtavport: luzes do deferred a 2x2 (vale na hora)
-+    "odin2_framegen",              // Gtavport (odin2/framegen): geração de quadros 2x
-+    "odin2_fg_flow",
-+    "odin2_fg_performance",
- };
- 
- std::filesystem::path SettingsPath() { return ExeDir() / "gtav_settings.ini"; }
+   // Record workers: the command lists of a frame's chunks after the first, per slot and pair like
+   // lists_ (reset with them); chunk_used_ of them were recorded into.
+   std::vector<std::unique_ptr<plume::RenderCommandList>> chunk_lists_[Backend::kFramesInFlight][2];

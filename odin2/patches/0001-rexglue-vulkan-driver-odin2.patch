@@ -1,3 +1,5 @@
+diff --git a/src/ui/vulkan/vulkan_instance.cpp b/src/ui/vulkan/vulkan_instance.cpp
+index 0c76c515..051becf2 100644
 --- a/src/ui/vulkan/vulkan_instance.cpp
 +++ b/src/ui/vulkan/vulkan_instance.cpp
 @@ -16,6 +16,9 @@
@@ -10,7 +12,7 @@
  #include <rex/filesystem.h>
  #include <rex/logging.h>
  #include <rex/platform.h>
-@@ -81,18 +84,41 @@
+@@ -81,18 +84,41 @@ std::unique_ptr<VulkanInstance> VulkanInstance::Create(const bool with_surface,
      return nullptr;
    }
  #else

@@ -1,6 +1,8 @@
+diff --git a/plume_vulkan.cpp b/plume_vulkan.cpp
+index 9b158d2..695eda7 100644
 --- a/plume_vulkan.cpp
 +++ b/plume_vulkan.cpp
-@@ -4904,10 +4904,11 @@
+@@ -4961,10 +4961,11 @@ namespace plume {
          }
  
          appInfo.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;

@@ -1,8 +1,8 @@
 diff --git a/gtav/src/native/menu.cpp b/gtav/src/native/menu.cpp
-index fc1add7..ba76232 100644
+index d22c36d..b424381 100644
 --- a/gtav/src/native/menu.cpp
 +++ b/gtav/src/native/menu.cpp
-@@ -87,6 +87,7 @@ constexpr const char* kSettings[] = {
+@@ -92,6 +92,7 @@ constexpr const char* kSettings[] = {
      "odin2_upscaler",
      "odin2_fsr_sharpness",
      "gtav_native_max_anisotropy",  // Gtavport: também na tela de configurações do app
@@ -10,7 +10,7 @@ index fc1add7..ba76232 100644
  };
  
  std::filesystem::path SettingsPath() { return ExeDir() / "gtav_settings.ini"; }
-@@ -171,6 +172,11 @@ void BuildVideo(bool& changed) {
+@@ -188,6 +189,11 @@ void BuildVideo(bool& changed) {
        changed = true;
      }
    }

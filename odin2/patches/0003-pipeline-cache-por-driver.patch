@@ -1,8 +1,8 @@
 diff --git a/gtav/src/native/renderer.cpp b/gtav/src/native/renderer.cpp
-index c3f7469..3b2756c 100644
+index 5b5ed2f..a21a279 100644
 --- a/gtav/src/native/renderer.cpp
 +++ b/gtav/src/native/renderer.cpp
-@@ -33,6 +33,7 @@
+@@ -34,6 +34,7 @@
  #include <algorithm>
  #include <atomic>
  #include <cstdio>
@@ -10,15 +10,15 @@ index c3f7469..3b2756c 100644
  #include <cstdlib>
  #include <chrono>
  #include <condition_variable>
-@@ -45,6 +46,7 @@
+@@ -46,6 +47,7 @@
  #include <memory>
  #include <mutex>
  #include <string>
 +#include <string_view>
  #include <thread>
- #include <vector>
- #if defined(__APPLE__)
-@@ -925,7 +927,16 @@ class Renderer {
+ 
+ #include "thread_name.h"
+@@ -984,7 +986,16 @@ class Renderer {
  
    // Vulkan pipeline cache, persisted next to the exe so pipelines compiled once load in about a
    // millisecond on later runs. Saved periodically (the game exits without unwinding).
@@ -35,4 +35,4 @@ index c3f7469..3b2756c 100644
 +  }
  
    void LoadPipelineCache() {
-     std::vector<uint8_t> data;
+ #if defined(__APPLE__) && TARGET_OS_IPHONE

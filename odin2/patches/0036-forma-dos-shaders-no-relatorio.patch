@@ -1,20 +1,23 @@
---- a/gtav/src/native/shader_compiler.h
-+++ b/gtav/src/native/shader_compiler.h
-@@ -42,6 +42,9 @@
-   std::vector<std::string> missing_at_draw;   // drawn this run without SPIR-V
- };
- ShaderStats GetShaderStats();
-+// Gtavport: shape of a shader's translated HLSL in the shader cache ("ps_<hash>"): size, loops and
-+// whether XenosRecomp emitted the pc-dispatch state machine (while (true) / switch (pc)).
-+std::string ShaderSourceInfo(const std::string& name);
- // Renderer: a draw needed this shader and had no SPIR-V.
- void NoteMissingAtDraw(const std::string& name);
- 
+diff --git a/gtav/src/native/backend.cpp b/gtav/src/native/backend.cpp
+index d4a9ee3..0e7008b 100644
+--- a/gtav/src/native/backend.cpp
++++ b/gtav/src/native/backend.cpp
+@@ -1945,6 +1945,8 @@ struct Backend::Impl {
+     std::filesystem::create_directories(ExeDir() / "logs" / "perf", ec);
+     std::ofstream f(ExeDir() / "logs" / "perf" / "pipeline-stats.txt", stats_dumped.size() == 1 ? std::ios::trunc : std::ios::app);
+     f << fmt::format("=== pipeline do passe HDR #{}: vs {:016X} ps {:016X}\n", stats_dumped.size(), vs_hash, ps_hash)
++      << "  fonte vs: " << ShaderSourceInfo(fmt::format("vs_{:016X}", vs_hash)) << "\n"
++      << "  fonte ps: " << (ps_hash ? ShaderSourceInfo(fmt::format("ps_{:016X}", ps_hash)) : std::string("sem pixel shader")) << "\n"
+       << (report.empty() ? std::string("  (sem estatísticas: driver sem VK_KHR_pipeline_executable_properties ou "
+                                        "pipeline criado antes do pedido)\n")
+                          : report)
+diff --git a/gtav/src/native/shader_compiler.cpp b/gtav/src/native/shader_compiler.cpp
+index 6c6326f..3a32e29 100644
 --- a/gtav/src/native/shader_compiler.cpp
 +++ b/gtav/src/native/shader_compiler.cpp
-@@ -250,6 +250,22 @@
-   return ok;
- }
+@@ -373,6 +373,23 @@ void Enqueue(const std::string& name) {
+ 
+ }  // namespace
  
 +std::string ShaderSourceInfo(const std::string& name) {
 +  std::ifstream in(CacheDir() / (name + ".hlsl"));
@@ -32,17 +35,21 @@
 +                     dispatch ? "fluxo em máquina de estados (while/switch(pc))" : "fluxo estruturado", loops, cases);
 +}
 +
- bool Compile(const std::string& name) {
-   const fs::path tools = ToolsDir(), cache = CacheDir();
-   const bool pixel = name.rfind("ps_", 0) == 0;
---- a/gtav/src/native/backend.cpp
-+++ b/gtav/src/native/backend.cpp
-@@ -1629,6 +1629,8 @@
-     std::filesystem::create_directories(ExeDir() / "logs" / "perf", ec);
-     std::ofstream f(ExeDir() / "logs" / "perf" / "pipeline-stats.txt", stats_dumped.size() == 1 ? std::ios::trunc : std::ios::app);
-     f << fmt::format("=== pipeline do passe HDR #{}: vs {:016X} ps {:016X}\n", stats_dumped.size(), vs_hash, ps_hash)
-+      << "  fonte vs: " << ShaderSourceInfo(fmt::format("vs_{:016X}", vs_hash)) << "\n"
-+      << "  fonte ps: " << (ps_hash ? ShaderSourceInfo(fmt::format("ps_{:016X}", ps_hash)) : std::string("sem pixel shader")) << "\n"
-       << (report.empty() ? std::string("  (sem estatísticas: driver sem VK_KHR_pipeline_executable_properties ou "
-                                        "pipeline criado antes do pedido)\n")
-                          : report)
++
+ uint64_t CompileGeneration() { return g_generation.load(std::memory_order_acquire); }
+ 
+ uint32_t PendingShaders() { return g_pending.load(std::memory_order_relaxed); }
+diff --git a/gtav/src/native/shader_compiler.h b/gtav/src/native/shader_compiler.h
+index 4a75f44..ebabd77 100644
+--- a/gtav/src/native/shader_compiler.h
++++ b/gtav/src/native/shader_compiler.h
+@@ -42,6 +42,9 @@ struct ShaderStats {
+   std::vector<std::string> missing_at_draw;   // drawn this run without SPIR-V
+ };
+ ShaderStats GetShaderStats();
++// Gtavport: shape of a shader's translated HLSL in the shader cache ("ps_<hash>"): size, loops and
++// whether XenosRecomp emitted the pc-dispatch state machine (while (true) / switch (pc)).
++std::string ShaderSourceInfo(const std::string& name);
+ // Renderer: a draw needed this shader and had no SPIR-V.
+ void NoteMissingAtDraw(const std::string& name);
+ 

@@ -1,6 +1,8 @@
+diff --git a/gtav/src/native/backend.cpp b/gtav/src/native/backend.cpp
+index dd9ffd5..d4a9ee3 100644
 --- a/gtav/src/native/backend.cpp
 +++ b/gtav/src/native/backend.cpp
-@@ -45,6 +45,7 @@
+@@ -56,6 +56,7 @@
  #include <cstdio>
  #include <cstring>
  #include <filesystem>
@@ -8,8 +10,8 @@
  #include <functional>
  #include <string>
  #include <unordered_map>
-@@ -310,6 +311,11 @@
- extern uint32_t g_statRenderPasses;   // plume-gtav.patch
+@@ -393,6 +394,11 @@ extern bool g_colorInputAttachments;  // plume-gtav.patch
+ extern std::atomic<uint32_t> g_statRenderPasses;   // plume-gtav.patch
  }
  
 +// Gtavport (plume patch 0034): compiler statistics of a pipeline created with GTAVPORT_PIPELINE_STATS=1.
@@ -20,7 +22,7 @@
  namespace gtav::native {
  
  using namespace plume;
-@@ -1613,6 +1619,21 @@
+@@ -1929,6 +1935,21 @@ uint64_t SampledHash(const uint8_t* p, uint64_t size) {
  
  struct Backend::Impl {
    RenderDevice* device = nullptr;
@@ -42,7 +44,7 @@
    std::unique_ptr<RenderDescriptorSet> texture_set, sampler_set;
    std::unique_ptr<RenderPipelineLayout> layout;
  #if GTAV_MOBILE
-@@ -4749,6 +4770,13 @@
+@@ -5947,6 +5968,13 @@ struct Backend::Impl {
      if (REXCVAR_GET(gtav_native_hdr_census) && bound_depth && bound_color[0] && !bound_color[1] &&
          bound_color[0]->format == RenderFormat::R16G16B16A16_FLOAT && bound_color[0]->width >= 640)
        perf::DiagNoteHdrDraw(d.ps_hash);

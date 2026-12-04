@@ -1,7 +1,5 @@
-# Gtavport: ObjectTable de itsPLK/gtav-recomp-nx2 (GPL-3.0), f9ddf02 (mutex próprio da tabela em vez da região
-# crítica global) + f143b49 (buscas sem lock entre si; escritores raros esperam as buscas em voo). No Switch 2 a
-# thread principal do GTA V passava ~8% + ~10% do tempo bloqueada aqui. Muda o tamanho da classe: o jogo precisa
-# ser recompilado no aparelho (a chave de ABI muda junto com o toolroot).
+diff --git a/include/rex/system/util/object_table.h b/include/rex/system/util/object_table.h
+index df9bad43..c31ca24c 100644
 --- a/include/rex/system/util/object_table.h
 +++ b/include/rex/system/util/object_table.h
 @@ -18,6 +18,8 @@
@@ -13,7 +11,7 @@
  
  namespace rex::stream {
  class ByteStream;
-@@ -96,6 +98,21 @@
+@@ -96,6 +98,21 @@ class ObjectTable {
    bool Resize(uint32_t new_capacity);
  
    rex::thread::global_critical_region global_critical_region_;
@@ -35,6 +33,8 @@
    std::mutex name_mutex_;
    uint32_t table_capacity_ = 0;
    ObjectTableEntry* table_ = nullptr;
+diff --git a/src/system/util/object_table.cpp b/src/system/util/object_table.cpp
+index 6fbabd2c..31e023ab 100644
 --- a/src/system/util/object_table.cpp
 +++ b/src/system/util/object_table.cpp
 @@ -11,6 +11,7 @@
@@ -77,7 +77,7 @@
  ObjectTable::ObjectTable() {}
  
  ObjectTable::~ObjectTable() {
-@@ -28,19 +54,26 @@
+@@ -28,19 +54,26 @@ ObjectTable::~ObjectTable() {
  
  void ObjectTable::Reset() {
    auto global_lock = global_critical_region_.Acquire();
@@ -112,7 +112,7 @@
  }
  
  X_STATUS ObjectTable::FindFreeSlot(uint32_t* out_slot) {
-@@ -78,6 +111,7 @@
+@@ -78,6 +111,7 @@ X_STATUS ObjectTable::FindFreeSlot(uint32_t* out_slot) {
  bool ObjectTable::Resize(uint32_t new_capacity) {
    uint32_t new_size = new_capacity * sizeof(ObjectTableEntry);
    uint32_t old_size = table_capacity_ * sizeof(ObjectTableEntry);
@@ -120,7 +120,7 @@
    auto new_table = reinterpret_cast<ObjectTableEntry*>(realloc(table_, new_size));
    if (!new_table) {
      return false;
-@@ -101,6 +135,7 @@
+@@ -101,6 +135,7 @@ X_STATUS ObjectTable::AddHandle(XObject* object, X_HANDLE* out_handle) {
    uint32_t handle = 0;
    {
      auto global_lock = global_critical_region_.Acquire();
@@ -128,7 +128,7 @@
  
      // Find a free slot.
      uint32_t slot = 0;
-@@ -109,7 +144,10 @@
+@@ -109,7 +144,10 @@ X_STATUS ObjectTable::AddHandle(XObject* object, X_HANDLE* out_handle) {
      // Stash.
      if (XSUCCEEDED(result)) {
        ObjectTableEntry& entry = table_[slot];
@@ -140,7 +140,7 @@
        entry.handle_ref_count = 1;
        handle = XObject::kHandleBase + (slot << 2);
        object->handles().push_back(handle);
-@@ -147,6 +185,7 @@
+@@ -147,6 +185,7 @@ X_STATUS ObjectTable::DuplicateHandle(X_HANDLE handle, X_HANDLE* out_handle) {
  
  X_STATUS ObjectTable::RetainHandle(X_HANDLE handle) {
    auto global_lock = global_critical_region_.Acquire();
@@ -148,7 +148,7 @@
  
    ObjectTableEntry* entry = LookupTable(handle);
    if (!entry) {
-@@ -159,6 +198,7 @@
+@@ -159,6 +198,7 @@ X_STATUS ObjectTable::RetainHandle(X_HANDLE handle) {
  
  X_STATUS ObjectTable::ReleaseHandle(X_HANDLE handle) {
    auto global_lock = global_critical_region_.Acquire();
@@ -156,7 +156,7 @@
  
    ObjectTableEntry* entry = LookupTable(handle);
    if (!entry) {
-@@ -189,9 +229,15 @@
+@@ -189,9 +229,15 @@ X_STATUS ObjectTable::RemoveHandle(X_HANDLE handle) {
    }
  
    auto global_lock = global_critical_region_.Acquire();
@@ -173,7 +173,7 @@
      assert_zero(entry->handle_ref_count);
      entry->handle_ref_count = 0;
  
-@@ -216,6 +262,7 @@
+@@ -216,6 +262,7 @@ X_STATUS ObjectTable::RemoveHandle(X_HANDLE handle) {
  
  std::vector<object_ref<XObject>> ObjectTable::GetAllObjects() {
    auto lock = global_critical_region_.Acquire();
@@ -181,7 +181,7 @@
    std::vector<object_ref<XObject>> results;
  
    for (uint32_t slot = 0; slot < table_capacity_; slot++) {
-@@ -231,13 +278,17 @@
+@@ -231,13 +278,17 @@ std::vector<object_ref<XObject>> ObjectTable::GetAllObjects() {
  
  void ObjectTable::PurgeAllObjects() {
    auto lock = global_critical_region_.Acquire();
@@ -202,7 +202,7 @@
      }
    }
  }
-@@ -250,6 +301,8 @@
+@@ -250,6 +301,8 @@ ObjectTable::ObjectTableEntry* ObjectTable::LookupTable(X_HANDLE handle) {
  
    auto global_lock = global_critical_region_.Acquire();
  
@@ -211,7 +211,7 @@
    // Lower 2 bits are ignored.
    uint32_t slot = GetHandleSlot(handle);
    if (slot < table_capacity_) {
-@@ -274,9 +327,9 @@
+@@ -274,9 +327,9 @@ XObject* ObjectTable::LookupObject(X_HANDLE handle, bool already_locked) {
    }
  
    XObject* object = nullptr;
@@ -224,7 +224,7 @@
  
    // Lower 2 bits are ignored.
    uint32_t slot = GetHandleSlot(handle);
-@@ -293,16 +346,14 @@
+@@ -293,16 +346,14 @@ XObject* ObjectTable::LookupObject(X_HANDLE handle, bool already_locked) {
    if (object) {
      object->Retain();
    }
@@ -243,7 +243,7 @@
    for (uint32_t slot = 0; slot < table_capacity_; ++slot) {
      auto& entry = table_[slot];
      if (entry.object) {
-@@ -400,8 +451,10 @@
+@@ -400,8 +451,10 @@ X_STATUS ObjectTable::RestoreHandle(X_HANDLE handle, XObject* object) {
  
    if (table_capacity_ > slot) {
      auto& entry = table_[slot];

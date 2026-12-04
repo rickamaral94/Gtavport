@@ -1,6 +1,8 @@
+diff --git a/src/ui/windowed_app_context_sdl.cpp b/src/ui/windowed_app_context_sdl.cpp
+index 0742758c..c026af56 100644
 --- a/src/ui/windowed_app_context_sdl.cpp
 +++ b/src/ui/windowed_app_context_sdl.cpp
-@@ -70,6 +70,14 @@
+@@ -70,6 +70,14 @@ bool SDLWindowedAppContext::Initialize() {
    }
    wakeup_event_type_ = first;
    paint_event_type_ = first + 1;

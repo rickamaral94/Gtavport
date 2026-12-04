@@ -1,10 +1,10 @@
 diff --git a/tools/android/app/AndroidManifest.xml b/tools/android/app/AndroidManifest.xml
-index de1de06..88e7edf 100644
+index becfb3c..605d007 100644
 --- a/tools/android/app/AndroidManifest.xml
 +++ b/tools/android/app/AndroidManifest.xml
-@@ -68,6 +68,19 @@
-             android:exported="false"
-             android:label="Compilar no aparelho"
+@@ -67,5 +67,18 @@
+             android:exported="true"
+             android:label="Logs de desempenho"
              android:configChanges="orientation|screenSize|keyboardHidden" />
 +        <!-- Gtavport: menu inicial e configurações no estilo do menu do GTA V. -->
 +        <activity
@@ -19,6 +19,5 @@ index de1de06..88e7edf 100644
 +            android:label="Configurações"
 +            android:screenOrientation="sensorLandscape"
 +            android:configChanges="orientation|screenSize|keyboardHidden|keyboard|navigation" />
-         <service
-             android:name="com.gtavrecomp.app.Odin2BuildService"
-             android:exported="false"
+     </application>
+ </manifest>

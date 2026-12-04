@@ -1,8 +1,8 @@
 diff --git a/gtav/src/native/menu.cpp b/gtav/src/native/menu.cpp
-index 948b0df..3ba49ab 100644
+index 469d824..85a147a 100644
 --- a/gtav/src/native/menu.cpp
 +++ b/gtav/src/native/menu.cpp
-@@ -82,6 +82,7 @@ constexpr const char* kSettings[] = {
+@@ -87,6 +87,7 @@ constexpr const char* kSettings[] = {
      "odin2_antialias",
      "odin2_upscaler",
      "odin2_fsr_sharpness",
@@ -10,7 +10,7 @@ index 948b0df..3ba49ab 100644
  };
  
  std::filesystem::path SettingsPath() { return ExeDir() / "gtav_settings.ini"; }
-@@ -166,6 +167,11 @@ void BuildVideo(bool& changed) {
+@@ -183,6 +184,11 @@ void BuildVideo(bool& changed) {
        changed = true;
      }
    }

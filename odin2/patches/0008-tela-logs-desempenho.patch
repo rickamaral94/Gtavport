@@ -1,8 +1,8 @@
 diff --git a/tools/android/app/AndroidManifest.xml b/tools/android/app/AndroidManifest.xml
-index aaa4c33..b5804bf 100644
+index c75220a..becfb3c 100644
 --- a/tools/android/app/AndroidManifest.xml
 +++ b/tools/android/app/AndroidManifest.xml
-@@ -51,5 +51,11 @@
+@@ -61,5 +61,11 @@
              android:exported="false"
              android:process=":drivertest"
              android:configChanges="orientation|screenSize|keyboardHidden" />
@@ -15,10 +15,10 @@ index aaa4c33..b5804bf 100644
      </application>
  </manifest>
 diff --git a/tools/android/app/java/com/gtavrecomp/app/SetupActivity.java b/tools/android/app/java/com/gtavrecomp/app/SetupActivity.java
-index b7340fd..a2fa5bb 100644
+index 33174a4..425e47d 100644
 --- a/tools/android/app/java/com/gtavrecomp/app/SetupActivity.java
 +++ b/tools/android/app/java/com/gtavrecomp/app/SetupActivity.java
-@@ -223,6 +223,10 @@ public class SetupActivity extends Activity {
+@@ -238,6 +238,10 @@ public class SetupActivity extends Activity {
              driver.setText("Graphics driver (Turnip / system)...");
              driver.setOnClickListener(v -> startActivity(new Intent().setClassName(this, "com.gtavrecomp.app.Odin2DriverActivity")));
              box.addView(driver);

@@ -1,6 +1,8 @@
+diff --git a/gtav/src/native/shader_compiler.cpp b/gtav/src/native/shader_compiler.cpp
+index 3a32e29..fd60ae5 100644
 --- a/gtav/src/native/shader_compiler.cpp
 +++ b/gtav/src/native/shader_compiler.cpp
-@@ -424,7 +424,46 @@
+@@ -463,7 +463,46 @@ bool ShaderOnDisk(const std::string& name) {
    return g_present.count(name) != 0;
  }
  

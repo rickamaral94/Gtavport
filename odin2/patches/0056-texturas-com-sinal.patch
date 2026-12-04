@@ -1,6 +1,8 @@
+diff --git a/gtav/src/native/textures.cpp b/gtav/src/native/textures.cpp
+index 0b438a2..bdd015f 100644
 --- a/gtav/src/native/textures.cpp
 +++ b/gtav/src/native/textures.cpp
-@@ -436,6 +436,28 @@
+@@ -467,6 +467,28 @@ bool DecodeGuestTexture(const uint32_t words[6], DecodedTexture* out) {
    if (!rex::graphics::TextureInfo::Prepare(fetch, &info)) return false;
    HostFormat host;
    if (!GetHostFormat(info.format, &host)) return false;

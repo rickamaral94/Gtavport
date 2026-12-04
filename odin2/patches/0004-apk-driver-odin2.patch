@@ -20,10 +20,10 @@ index 02eef08..ff36df7 100644
          getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
      }
 diff --git a/tools/android/build_apk.sh b/tools/android/build_apk.sh
-index aef6bf6..1323fd6 100755
+index 9e021b4..876b177 100755
 --- a/tools/android/build_apk.sh
 +++ b/tools/android/build_apk.sh
-@@ -21,8 +21,9 @@ mkdir -p "$OUT"
+@@ -24,8 +24,9 @@ mkdir -p "$OUT"
  cd "$OUT"
  rm -rf classes stage && mkdir -p classes stage/lib/arm64-v8a
  
@@ -34,11 +34,22 @@ index aef6bf6..1323fd6 100755
  "$BT/d8" --release --min-api 30 --lib "$JAR" --output stage $(find classes -name '*.class')
  
  MANIFEST=$APP/AndroidManifest.xml
-@@ -41,6 +42,7 @@ fi
+@@ -50,6 +51,10 @@ if [ "${RELEASE:-0}" = 1 ]; then
+   done
+   mkdir -p assets
+   "$ROOT/tools/android/make_kit.sh" "$OUT/assets/kit.zip"
++  # Gtavport: ODIN2_ASSETS = pasta com assets extras; ODIN2_ABI = script que grava a chave da biblioteca do jogo
++  # (odin2/abi/make_abi_asset.sh: o app só pede outra compilação quando ela muda).
++  if [ -n "${ODIN2_ASSETS:-}" ]; then cp -r "$ODIN2_ASSETS"/. assets/; fi
++  if [ -n "${ODIN2_ABI:-}" ]; then "$ODIN2_ABI" "$OUT/assets" "$ROOT"; fi
+   ASSETS=(-A "$OUT/assets")
+ fi
+ "$BT/aapt2" link -o base.apk --manifest "$MANIFEST" -I "$JAR" "${ASSETS[@]}" \
+@@ -57,6 +62,7 @@ fi
  
  cp "${LIBS[@]}" "$SDK_LIB/librexruntime.so" "$SDK_LIB/librexgpu-xenos.so" \
     "$NDK_LIBCXX" stage/lib/arm64-v8a/
 +if [ -n "${ODIN2_LIBS:-}" ]; then cp "$ODIN2_LIBS"/*.so stage/lib/arm64-v8a/; fi
- "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" --strip-debug stage/lib/arm64-v8a/*.so
- cp base.apk unaligned.apk
- (cd stage && zip -q -X ../unaligned.apk classes.dex && zip -q -X -0 -r ../unaligned.apk lib)
+ if [ "${RELEASE:-0}" = 1 ]; then
+   L=stage/lib/arm64-v8a
+   cp "$TC_LLVM/clang" $L/libclang_exe.so

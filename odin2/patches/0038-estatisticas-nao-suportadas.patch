@@ -1,6 +1,8 @@
+diff --git a/plume_vulkan.cpp b/plume_vulkan.cpp
+index d8bf460..bc9c9ef 100644
 --- a/plume_vulkan.cpp
 +++ b/plume_vulkan.cpp
-@@ -5095,7 +5095,10 @@
+@@ -5152,7 +5152,10 @@ namespace plume {
      std::string GetVulkanPipelineReport(RenderDevice *device, const RenderPipeline *pipeline, bool withIR) {
          auto *dev = static_cast<VulkanDevice *>(device);
          auto *gp = static_cast<const VulkanGraphicsPipeline *>(pipeline);

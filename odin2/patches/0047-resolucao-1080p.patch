@@ -1,6 +1,8 @@
+diff --git a/gtav/src/native/menu.cpp b/gtav/src/native/menu.cpp
+index b424381..03460c7 100644
 --- a/gtav/src/native/menu.cpp
 +++ b/gtav/src/native/menu.cpp
-@@ -182,23 +182,27 @@
+@@ -199,23 +199,27 @@ void BuildVideo(bool& changed) {
    combo("Anisotropic filtering", "gtav_native_max_anisotropy", kAnisoValues, kAnisoNames, 5,
          "Cap on the texture filtering the game asks for (sharper ground and roads at an angle).\n"
          "Lower it if the GPU is the bottleneck.");

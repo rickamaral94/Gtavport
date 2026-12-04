@@ -1,6 +1,8 @@
+diff --git a/plume_vulkan.cpp b/plume_vulkan.cpp
+index e750fc3..ebe8c9c 100644
 --- a/plume_vulkan.cpp
 +++ b/plume_vulkan.cpp
-@@ -5137,10 +5137,14 @@
+@@ -5194,10 +5194,14 @@ namespace plume {
              einfo.executableIndex = i;
              fprintf(stderr, "[gtavport] pipeline stats: get stats exe %u\n", i);
              fflush(stderr);

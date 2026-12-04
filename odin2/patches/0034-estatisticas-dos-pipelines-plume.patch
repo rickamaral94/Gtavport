@@ -1,6 +1,8 @@
+diff --git a/plume_vulkan.cpp b/plume_vulkan.cpp
+index 695eda7..d8bf460 100644
 --- a/plume_vulkan.cpp
 +++ b/plume_vulkan.cpp
-@@ -120,6 +120,7 @@
+@@ -121,6 +121,7 @@ namespace plume {
          VK_GOOGLE_DISPLAY_TIMING_EXTENSION_NAME,
          VK_KHR_FRAGMENT_SHADING_RATE_EXTENSION_NAME,
          VK_KHR_CREATE_RENDERPASS_2_EXTENSION_NAME,  // required by fragment shading rate on Vulkan 1.1
@@ -8,7 +10,7 @@
          // Vulkan spec requires this to be enabled if supported by the driver.
          VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME,
      };
-@@ -1720,6 +1721,9 @@
+@@ -1721,6 +1722,9 @@ namespace plume {
          pipelineInfo.pDynamicState = &dynamicState;
          pipelineInfo.layout = pipelineLayout->vk;
          pipelineInfo.renderPass = renderPass;
@@ -18,7 +20,7 @@
  
          VkResult res = vkCreateGraphicsPipelines(device->vk, device->pipelineCache, 1, &pipelineInfo, nullptr, &vk);
          if (res != VK_SUCCESS) {
-@@ -4227,6 +4231,18 @@
+@@ -4284,6 +4288,18 @@ namespace plume {
              featuresChain = &shadingRateFeatures;
          }
  
@@ -37,7 +39,7 @@
          VkPhysicalDeviceRayTracingPipelineFeaturesKHR rayTracingPipelineFeatures = {};
          VkPhysicalDeviceAccelerationStructureFeaturesKHR accelerationStructureFeatures = {};
          const bool rayTracingFound = (supportedOptionalExtensions.find(VK_KHR_RAY_TRACING_PIPELINE_EXTENSION_NAME) != supportedOptionalExtensions.end()) && (supportedOptionalExtensions.find(VK_KHR_ACCELERATION_STRUCTURE_EXTENSION_NAME) != supportedOptionalExtensions.end());
-@@ -4317,6 +4333,7 @@
+@@ -4374,6 +4390,7 @@ namespace plume {
  
          // Only the per-draw (pipeline/dynamic) rate is used: coarse shading for chosen passes.
          fragmentShadingRateSupported = shadingRateFound && shadingRateFeatures.pipelineFragmentShadingRate;
@@ -45,7 +47,7 @@
          if (fragmentShadingRateSupported) {
              shadingRateFeatures.primitiveFragmentShadingRate = VK_FALSE;
              shadingRateFeatures.attachmentFragmentShadingRate = VK_FALSE;
-@@ -5073,6 +5090,70 @@
+@@ -5130,6 +5147,70 @@ namespace plume {
          pipelineCacheSeed() = std::move(data);
      }
  
@@ -116,9 +118,11 @@
      std::vector<uint8_t> GetVulkanPipelineCacheData(RenderDevice *device) {
          auto *vulkanDevice = static_cast<VulkanDevice *>(device);
          std::vector<uint8_t> data;
+diff --git a/plume_vulkan.h b/plume_vulkan.h
+index bae4a99..bdfe096 100644
 --- a/plume_vulkan.h
 +++ b/plume_vulkan.h
-@@ -438,6 +438,7 @@
+@@ -446,6 +446,7 @@ namespace plume {
          std::unique_ptr<RenderBuffer> nullBuffer;
          bool loadStoreOpNoneSupported = false;
          bool fragmentShadingRateSupported = false;
@@ -126,7 +130,7 @@
          bool nullDescriptorSupported = false;
  
          VulkanDevice(VulkanInterface *renderInterface, const std::string &preferredDeviceName);
-@@ -494,4 +495,6 @@
+@@ -502,4 +503,6 @@ namespace plume {
      // device's cache (to persist between runs). Cache creation failures fall back to no cache.
      void SetVulkanPipelineCacheData(std::vector<uint8_t> data);
      std::vector<uint8_t> GetVulkanPipelineCacheData(RenderDevice *device);
