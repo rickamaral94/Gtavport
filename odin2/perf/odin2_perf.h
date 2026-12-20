@@ -19,6 +19,7 @@ struct FrameSample {
   double idle_ms = 0;       // thread de render esperando o próximo quadro do jogo (CPU do jogo)
   double acquire_ms = 0, submit_ms = 0;
   uint32_t draws = 0, new_pipelines = 0, textures = 0;
+  uint32_t pipeline_binds = 0;  // vkCmdBindPipeline do quadro
   double miss_ms = 0;       // shaders + pipelines + texturas criados no quadro (stutter)
 };
 

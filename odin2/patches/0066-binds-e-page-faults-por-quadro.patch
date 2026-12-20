@@ -1,0 +1,62 @@
+diff --git a/gtav/src/native/backend.cpp b/gtav/src/native/backend.cpp
+index 29e0165..57af4cf 100644
+--- a/gtav/src/native/backend.cpp
++++ b/gtav/src/native/backend.cpp
+@@ -2624,6 +2624,7 @@ struct Backend::Impl {
+ 
+   // Per-frame stats for the bring-up log.
+   uint32_t stat_draws = 0, stat_skipped = 0, stat_pipelines_created = 0, stat_textures = 0, stat_rewritten = 0;
++  uint32_t stat_frame_binds = 0;  // Gtavport: vkCmdBindPipeline deste quadro (LastStats)
+   // Draws lost this frame to work still in flight (logged per frame: a candidate for the one-frame
+   // black flickers): pipeline still compiling, vertex shader or pixel shader SPIR-V not ready
+   // (a missing pixel shader draws depth-only).
+@@ -6297,6 +6298,7 @@ struct Backend::Impl {
+     stat_draws += rc.draws;
+     stat_skipped += rc.skipped;
+     stat_pipeline_binds += rc.pipeline_binds;
++    stat_frame_binds += uint32_t(rc.pipeline_binds);
+     for (int i = 0; i < 4; i++) conv_bytes[i] += rc.conv_bytes[i], conv_draws[i] += rc.conv_draws[i];
+     snap_hits += rc.snap_hits, snap_misses += rc.snap_misses;
+     rect_hits += rc.rect_hits, rect_misses += rc.rect_misses;
+@@ -7423,6 +7425,7 @@ RenderTexture* Backend::Execute(const FramePacket& f, RenderCommandList* list, u
+   }
+   s.grow_list = list;
+   s.stat_draws = s.stat_skipped = s.stat_pipelines_created = s.stat_textures = s.stat_rewritten = 0;
++  s.stat_frame_binds = 0;
+   s.notes.clear();
+   s.take_notes = REXCVAR_GET(gtav_native_flicker_catch);
+   s.t_shader = s.t_pipeline = s.t_texture = s.t_resolve = 0;
+@@ -7762,7 +7765,8 @@ void Backend::SamplePassTimes(uint32_t frames) {  // render thread
+ 
+ Backend::FrameStats Backend::LastStats() const {
+   return {impl_->stat_draws, impl_->stat_skipped, impl_->stat_pipelines_created, impl_->stat_textures,
+-          impl_->stat_rewritten, impl_->t_shader, impl_->t_pipeline, impl_->t_texture, impl_->t_resolve};
++          impl_->stat_rewritten, impl_->t_shader, impl_->t_pipeline, impl_->t_texture, impl_->t_resolve,
++          impl_->stat_frame_binds};
+ }
+ 
+ void Backend::FrameComplete(uint32_t slot) {
+diff --git a/gtav/src/native/backend.h b/gtav/src/native/backend.h
+index 922d7b1..f42fce6 100644
+--- a/gtav/src/native/backend.h
++++ b/gtav/src/native/backend.h
+@@ -65,6 +65,7 @@ class Backend {
+     uint32_t draws, skipped, pipelines_created, textures;
+     uint32_t rewritten;  // draws whose guest data changed since the D3D call, drawn without a copy
+     double shader_ms, pipeline_ms, texture_ms, resolve_ms;  // time in cache misses / resolves
++    uint32_t pipeline_binds;  // Gtavport: vkCmdBindPipeline do quadro (todas as listas)
+   };
+   FrameStats LastStats() const;
+   // Pipelines still to compile while the picture waits for them (the last complete frame is being
+diff --git a/gtav/src/native/renderer.cpp b/gtav/src/native/renderer.cpp
+index 0f4bcfb..494552e 100644
+--- a/gtav/src/native/renderer.cpp
++++ b/gtav/src/native/renderer.cpp
+@@ -1899,6 +1899,7 @@ class Renderer {
+         ps.new_pipelines = st.pipelines_created;
+         ps.textures = st.textures;
+         ps.miss_ms = st.shader_ms + st.pipeline_ms + st.texture_ms;
++        ps.pipeline_binds = st.pipeline_binds;
+       }
+       perf_seq_[slot] = perf::OnFrame(ps);
+     }

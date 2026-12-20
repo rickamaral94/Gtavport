@@ -55,3 +55,4 @@ plume       0062-plume-features-da-geracao-de-quadros.patch
 gtav        0063-geracao-de-quadros-no-renderer.patch
 gtav        0064-classe-dos-pipelines-novos.patch
 gtav        0065-cacador-salva-fora-e-detector-do-quadro-gerado.patch
+gtav        0066-binds-e-page-faults-por-quadro.patch

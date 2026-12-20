@@ -31,6 +31,8 @@
 #include <mutex>
 #include <thread>
 
+#include <sys/resource.h>
+
 #include <dlfcn.h>
 #include <sys/utsname.h>
 #include <unistd.h>
@@ -600,8 +602,39 @@ std::string RunDescription() {
          " | env " + EnvLine();
 }
 
+// A cada 300 quadros: binds de pipeline e page faults menores da thread de gravação (a que chama OnFrame) por quadro.
+// Pedido do agente do Turnip para a candidata 5.9.19.2: o patch 0011 do driver guarda a memória de command buffers
+// reaproveitados acima de 4 MiB (centenas de page faults por quadro somem); o 0013/0014 barateia a troca de pipeline.
+static void LogDriverCounters(const FrameSample& s) {
+  static uint64_t frames = 0, binds = 0, faults = 0, fault_max = 0, last_flt = 0;
+  static uint32_t binds_max = 0;
+  rusage u{};
+#ifdef RUSAGE_THREAD
+  if (getrusage(RUSAGE_THREAD, &u) != 0) return;
+#else
+  return;
+#endif
+  const uint64_t flt = uint64_t(u.ru_minflt);
+  if (last_flt && flt >= last_flt) {
+    const uint64_t d = flt - last_flt;
+    faults += d;
+    fault_max = std::max(fault_max, d);
+    binds += s.pipeline_binds;
+    binds_max = std::max(binds_max, s.pipeline_binds);
+    if (++frames == 300) {
+      REXLOG_INFO("[drv] 300 quadros: {:.0f} binds de pipeline/quadro (máx {}), {:.1f} page faults menores da thread de "
+                  "gravação/quadro (máx {}), {:.0f} draws/quadro no último",
+                  binds / 300.0, binds_max, faults / 300.0, fault_max, double(s.draws));
+      frames = binds = faults = fault_max = 0;
+      binds_max = 0;
+    }
+  }
+  last_flt = flt;
+}
+
 uint64_t OnFrame(const FrameSample& s) {
   EnsureThread();
+  LogDriverCounters(s);
 #ifdef __ANDROID__
   AdpfFrame(s.record_ms);  // Gtavport: dica de desempenho do Android (odin2_adpf.cpp)
 #endif
